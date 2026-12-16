@@ -6,9 +6,9 @@
 // ومن تسجيل دخول المشرف — ولا يوجد أي رمز سري داخل الكود.
 // ===============================================================
 export const firebaseConfig = {
-  apiKey: 'PASTE_API_KEY',
-  authDomain: 'PASTE_PROJECT_ID.firebaseapp.com',
-  databaseURL: 'https://PASTE_PROJECT_ID-default-rtdb.firebaseio.com',
-  projectId: 'PASTE_PROJECT_ID',
-  appId: 'PASTE_APP_ID',
+  apiKey: 'AIzaSyCq12pM3DstAw_sHrsvf8iW2HZhRvjHsxs',
+  authDomain: 'word-rain-a7ab6.firebaseapp.com',
+  databaseURL: 'https://word-rain-a7ab6-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'word-rain-a7ab6',
+  appId: '1:161045311792:web:fd44cc524a7790da0998f5',
 };
