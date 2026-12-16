@@ -174,3 +174,7 @@ body.live .race-grid[data-n="xl"] { grid-template-columns: repeat(auto-fill, min
   .rows-head { display: none; }
   .row { grid-template-columns: 22px 22px minmax(0, 1fr) 100px 34px; }
 }
+.google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; box-shadow: 0 4px 0 #dadce0, 0 6px 14px rgba(0, 0, 0, .12); }
+.google-btn:active { box-shadow: 0 1px 0 #dadce0; }
+.or-sep { display: flex; align-items: center; gap: 10px; opacity: .7; font-size: .9em; }
+.or-sep::before, .or-sep::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: .35; }

@@ -2,7 +2,7 @@
 // صفحة المشرف: تسجيل الدخول + التبويبات + فحص التحديثات
 // ===============================================================
 import { auth, onConnection, configMissing } from '../firebase.js';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'firebase/auth';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'firebase/auth';
 import { setSetsOwner } from '../common/room.js';
 import { $, $$ } from '../common/util.js';
 import { bindMuteButton, unlockAudio } from '../common/audio.js';
@@ -65,6 +65,18 @@ $('#loginForm').addEventListener('submit', async (e) => {
       code.includes('invalid') || code.includes('wrong-password') || code.includes('user-not-found') ? 'البريد أو كلمة السر غير صحيحة'
         : code.includes('too-many') ? 'محاولات كثيرة — انتظر قليلًا ثم حاول'
           : code.includes('network') ? 'تحقق من اتصال الإنترنت' : 'تعذّر الدخول: ' + code;
+  }
+});
+$('#googleBtn').addEventListener('click', async () => {
+  $('#loginErr').textContent = '';
+  try {
+    await signInWithPopup(auth, new GoogleAuthProvider());
+  } catch (err) {
+    const code = err?.code || '';
+    if (code.includes('popup-closed') || code.includes('cancelled-popup')) return;
+    $('#loginErr').textContent =
+      code.includes('popup-blocked') ? 'المتصفح منع النافذة — اسمح بالنوافذ المنبثقة وحاول مرة أخرى'
+        : code.includes('network') ? 'تحقق من اتصال الإنترنت' : 'تعذّر الدخول بجوجل: ' + code;
   }
 });
 $('#signupBtn').addEventListener('click', async () => {
