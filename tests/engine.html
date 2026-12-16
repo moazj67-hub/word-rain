@@ -1,0 +1,10 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles/base.css"><link rel="stylesheet" href="/src/styles/game.css"></head><body><div id="root"></div>
+<script type="module">
+import {WordRainGame} from '/src/game/engine.js'; import {compileItems,SAMPLE_SET} from '/src/common/content.js';
+const q=new URLSearchParams(location.search);
+const g=new WordRainGame(document.getElementById('root'),{items:compileItems(SAMPLE_SET.rows),picture:+(q.get('pic')||0),startStage:+(q.get('stage')||1)});
+if(q.get('rev'))g.load({revealed:+q.get('rev')});
+g.start(); window.G=g;
+</script></body></html>

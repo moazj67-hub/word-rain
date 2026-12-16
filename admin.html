@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache">
+  <meta name="robots" content="noindex">
+  <title>مطر الكلمات — المشرف</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/base.css">
+  <link rel="stylesheet" href="./src/styles/admin.css">
+</head>
+<body class="admin">
+  <div class="update-banner hidden" id="updateBanner">✨ نسخة جديدة من اللعبة متاحة — <button class="btn small" id="reloadBtn">إعادة التحميل</button></div>
+  <div class="conn" id="conn">جاري إعادة الاتصال…</div>
+
+  <header class="topbar">
+    <div class="brand"><span class="brand-ico">🌧️</span> مطر الكلمات</div>
+    <nav class="tabs hidden" id="tabs">
+      <button class="tab active" data-tab="round">🎮 الجولة</button>
+      <button class="tab" data-tab="content">📝 المحتوى</button>
+    </nav>
+    <div class="top-actions">
+      <button class="btn ghost icon" id="muteBtn" type="button">🔊</button>
+      <button class="btn ghost small hidden" id="logoutBtn">خروج</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- تحميل -->
+    <section id="v-loading" class="view center"><div class="spinner"></div></section>
+
+    <!-- إعدادات Firebase ناقصة -->
+    <section id="v-config" class="view center hidden">
+      <div class="card narrow">
+        <h2>⚙️ اللعبة تحتاج إعداد Firebase</h2>
+        <p>افتح الملف <code>src/firebase-config.js</code> والصق إعدادات مشروعك كما في دليل التشغيل (README)، ثم ارفع التعديل.</p>
+      </div>
+    </section>
+
+    <!-- تسجيل الدخول -->
+    <section id="v-login" class="view center hidden">
+      <form class="card narrow login" id="loginForm">
+        <div class="big-ico">🌧️</div>
+        <h1>دخول المشرف</h1>
+        <input class="field" id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="username" dir="ltr" required>
+        <input class="field" id="password" type="password" placeholder="كلمة السر" autocomplete="current-password" dir="ltr" required>
+        <div class="err" id="loginErr"></div>
+        <button class="btn big" type="submit">دخول</button>
+        <button class="linkish" type="button" id="forgotBtn">نسيت كلمة السر؟</button>
+      </form>
+    </section>
+
+    <!-- ليس مشرفًا -->
+    <section id="v-notadmin" class="view center hidden">
+      <div class="card narrow">
+        <h2>🔐 هذا الحساب ليس مشرفًا بعد</h2>
+        <p>أضف هذا المعرّف في قاعدة البيانات تحت <code>admins</code> بالقيمة <code>true</code> (الخطوة 4 في دليل التشغيل):</p>
+        <div class="uid-box"><code id="myUid" dir="ltr"></code> <button class="btn small ghost" id="copyUid">نسخ</button></div>
+        <button class="btn small" id="recheckAdmin">تحقق مرة أخرى</button>
+      </div>
+    </section>
+
+    <!-- ===================== الجولة ===================== -->
+    <section id="v-round" class="view hidden">
+      <!-- إعداد جولة جديدة -->
+      <div id="r-setup" class="setup">
+        <div class="card setup-card">
+          <h1>جولة جديدة ✨</h1>
+          <label class="lbl">مجموعة الجمل</label>
+          <select class="field" id="setSelect"></select>
+          <div class="hint" id="setInfo"></div>
+          <div class="row2">
+            <div><label class="lbl">المرحلة البداية</label>
+              <select class="field" id="stageSelect">
+                <option value="1">1 — صباح (سهلة)</option><option value="2">2 — غروب</option><option value="3">3 — ليل</option><option value="4">4 — ليل (أسرع)</option><option value="5">5 — الأصعب</option>
+              </select></div>
+            <div><label class="lbl">وقت الجولة</label>
+              <select class="field" id="durSelect">
+                <option value="2">دقيقتان</option><option value="3">3 دقائق</option><option value="5" selected>5 دقائق</option><option value="7">7 دقائق</option><option value="10">10 دقائق</option><option value="15">15 دقيقة</option>
+              </select></div>
+          </div>
+          <button class="btn green big" id="createRoomBtn">إنشاء غرفة وإظهار الباركود ←</button>
+          <div class="err" id="setupErr"></div>
+        </div>
+      </div>
+
+      <!-- الغرفة -->
+      <div id="r-room" class="room hidden">
+        <div class="room-bar">
+          <div class="status-pill" id="statusPill">الانتظار</div>
+          <div class="big-timer" id="bigTimer">5:00</div>
+          <div class="room-controls">
+            <button class="btn green" id="startBtn">▶ ابدأ</button>
+            <button class="btn orange hidden" id="pauseBtn">⏸ إيقاف مؤقت</button>
+            <button class="btn green hidden" id="resumeBtn">▶ استئناف</button>
+            <button class="btn red hidden" id="endBtn">⏹ إنهاء</button>
+            <button class="btn ghost small" id="demoBtn" title="يضيف لاعبين وهميين لتجربة اللوحة والتتويج">🧪 وضع تجربة</button>
+            <button class="btn ghost small" id="cancelRoomBtn">إلغاء الغرفة</button>
+          </div>
+        </div>
+
+        <div class="room-body">
+          <!-- الباركود -->
+          <div class="join-panel card" id="joinPanel">
+            <div class="join-title">📱 صوّر الباركود للدخول</div>
+            <div class="qr" id="qr"></div>
+            <div class="room-code">الغرفة: <b id="roomCode" dir="ltr"></b></div>
+            <div class="rotate"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="track"/><circle cx="18" cy="18" r="15" class="prog" id="rotateRing"/></svg>
+              <span>يتجدد الباركود بعد <b id="rotateSec">30</b> ث</span></div>
+            <div class="join-count">👥 <b id="joinCount">0</b> طالب</div>
+          </div>
+          <div class="closed-panel card hidden" id="closedPanel">🔒 الدخول مغلق</div>
+
+          <!-- السباق -->
+          <div class="race card">
+            <div class="panel-title">🏁 سباق الصور <span class="muted" id="setLabel"></span></div>
+            <div class="race-grid" id="raceGrid"></div>
+            <div class="empty" id="raceEmpty">بانتظار الطلاب… 👀</div>
+          </div>
+
+          <!-- لوحة النتائج -->
+          <div class="board card">
+            <div class="panel-title">🏆 لوحة النتائج</div>
+            <ol class="board-list" id="boardList"></ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- النتائج النهائية -->
+      <div id="r-results" class="results hidden">
+        <div class="podium-wrap">
+          <h1 class="results-title">🎉 الفائزون</h1>
+          <div class="podium" id="podium"></div>
+        </div>
+        <div class="results-cols">
+          <div class="card"><div class="panel-title">📋 الترتيب الكامل</div><ol class="board-list" id="finalList"></ol></div>
+          <div class="card"><div class="panel-title">📚 أكثر الكلمات خطأً — راجعها مع الطلاب</div><ol class="report" id="report"></ol></div>
+        </div>
+        <div class="results-actions"><button class="btn big" id="newRoundBtn">جولة جديدة ↻</button></div>
+      </div>
+    </section>
+
+    <!-- ===================== المحتوى ===================== -->
+    <section id="v-content" class="view hidden">
+      <div class="content-layout">
+        <aside class="sets card">
+          <div class="panel-title">📚 المجموعات</div>
+          <ul class="set-list" id="setList"></ul>
+          <button class="btn small green" id="newSetBtn">+ مجموعة جديدة</button>
+          <button class="btn small ghost" id="sampleBtn">إضافة المجموعة التجريبية</button>
+        </aside>
+        <div class="editor card" id="editor">
+          <div class="ed-head">
+            <input class="field set-name" id="setName" placeholder="اسم المجموعة (مثلًا: درس 1)" maxlength="60">
+            <div class="ed-actions">
+              <span class="ready-count" id="readyCount"></span>
+              <span class="save-state" id="saveState"></span>
+              <button class="btn small ghost" id="dupSetBtn">نسخ المجموعة</button>
+              <button class="btn small ghost" id="delSetBtn">حذف</button>
+              <button class="btn green" id="saveSetBtn">💾 حفظ</button>
+            </div>
+          </div>
+          <div class="draft-note hidden" id="draftNote">📝 تمت استعادة مسودة غير محفوظة. <button class="linkish" id="discardDraft">تجاهل المسودة</button></div>
+          <div class="ed-help">اكتب الجملة كاملة بشكل طبيعي، والكلمة في خانتها — سنحوّلها إلى فراغ تلقائيًا. يمكنك أيضًا كتابة الفراغ بنفسك هكذا: <code dir="ltr">I ___ to school</code>.
+            <b>Enter</b> في خانة الكلمة يضيف صفًا جديدًا، ولصق عدة أسطر يُنشئ صفًا لكل سطر.</div>
+          <div class="rows-head"><span></span><span>الجملة</span><span>الكلمة</span><span></span></div>
+          <div class="rows" id="rows"></div>
+          <button class="btn add-row" id="addRowBtn">+ إضافة جملة</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- نافذة تعديل الاسم -->
+  <dialog id="nameDlg" class="dlg">
+    <form method="dialog" id="nameDlgForm">
+      <h3>تعديل اسم الطالب</h3>
+      <input class="field" id="nameDlgInput" maxlength="24">
+      <div class="err" id="nameDlgErr"></div>
+      <div class="dlg-actions"><button class="btn small ghost" value="cancel" type="button" id="nameDlgCancel">إلغاء</button><button class="btn small green" value="ok" id="nameDlgOk">حفظ</button></div>
+    </form>
+  </dialog>
+
+  <div class="version" id="version"></div>
+  <script type="module" src="./src/admin/main.js"></script>
+</body>
+</html>

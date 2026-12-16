@@ -1,0 +1,142 @@
+/* ===============================================================
+   شاشة اللعب: السماء، قطرات المطر، الجملة، الصورة
+   =============================================================== */
+.game {
+  position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none;
+  touch-action: none; /* منع التمرير والتكبير أثناء السحب */
+  transition: background 2s ease;
+}
+.game.sky-morning { background: linear-gradient(180deg, #8fd3ff 0%, #c3ebff 55%, #fff3d6 100%); }
+.game.sky-sunset  { background: linear-gradient(180deg, #7a6cff 0%, #ff8fb1 50%, #ffc36b 100%); }
+.game.sky-night   { background: linear-gradient(180deg, #141a46 0%, #2c2f78 55%, #5b4fa8 100%); }
+
+.sky-deco { position: absolute; inset: 0; pointer-events: none; }
+.sky-sun { position: absolute; width: 90px; height: 90px; border-radius: 50%; top: 70px; inset-inline-start: 8%;
+  background: radial-gradient(circle, #fff6b0 0 45%, #ffd23f 46% 100%); box-shadow: 0 0 60px #ffe17a; transition: transform 2s, opacity 2s; }
+.sky-sunset .sky-sun { transform: translateY(45vh) scale(1.3); background: radial-gradient(circle, #fff0b0 0 40%, #ff9a3d 41% 100%); box-shadow: 0 0 80px #ff9a3d; }
+.sky-night .sky-sun { opacity: 0; transform: translateY(70vh); }
+.sky-moon { position: absolute; width: 60px; height: 60px; border-radius: 50%; top: 80px; inset-inline-end: 12%;
+  box-shadow: inset -14px 6px 0 0 #fff4c2; opacity: 0; transition: opacity 2s; }
+.sky-night .sky-moon { opacity: 1; }
+.sky-stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: 0; transition: opacity 2s;
+  animation: twinkle 2.4s infinite ease-in-out; }
+.sky-night .sky-stars i { opacity: .9; }
+@keyframes twinkle { 50% { transform: scale(.4); } }
+.cloud { position: absolute; width: 120px; height: 40px; background: #fff; border-radius: 40px; opacity: .75;
+  animation: drift 60s linear infinite; }
+.cloud::before, .cloud::after { content: ''; position: absolute; background: #fff; border-radius: 50%; }
+.cloud::before { width: 50px; height: 50px; top: -25px; left: 18px; }
+.cloud::after { width: 60px; height: 60px; top: -32px; left: 50px; }
+.cloud.c1 { top: 22%; animation-duration: 70s; }
+.cloud.c2 { top: 40%; animation-duration: 95s; animation-delay: -40s; transform: scale(.7); }
+.cloud.c3 { top: 12%; animation-duration: 120s; animation-delay: -80s; transform: scale(.5); }
+.sky-sunset .cloud { background: #ffd0e0; } .sky-sunset .cloud::before, .sky-sunset .cloud::after { background: #ffd0e0; }
+.sky-night .cloud { opacity: .12; }
+@keyframes drift { from { left: -160px; } to { left: 110%; } }
+
+/* شريط المعلومات */
+.hud { position: absolute; top: 8px; inset-inline: 66px 66px; display: flex; gap: 6px; justify-content: center; z-index: 5; }
+.hud-item { background: rgba(255, 255, 255, .9); border-radius: 14px; padding: 2px 10px; text-align: center; min-width: 58px;
+  box-shadow: 0 3px 10px rgba(40, 20, 90, .15); }
+.hud-label { display: block; font-size: 11px; color: var(--ink-soft); font-weight: 700; line-height: 1.4; }
+.hud-item b { font-family: var(--font-en); font-size: 20px; line-height: 1.1; display: inline-block; }
+.hud-item b.bump { animation: bump .35s; }
+.hud-time.urgent b { color: #ff3d5a; animation: pulse .6s infinite; }
+@keyframes bump { 50% { transform: scale(1.35); } }
+
+/* بطاقة الصورة */
+.pic-card { position: absolute; top: 70px; inset-inline-start: 10px; width: 96px; padding: 5px; border: 0; z-index: 6;
+  background: #fff; border-radius: 18px; box-shadow: 0 6px 18px rgba(40, 20, 90, .22); cursor: pointer;
+  transition: width .4s cubic-bezier(.2, 1.3, .4, 1), transform .4s; }
+.pic-card .pic { border-radius: 13px; }
+.pic-card.big { width: min(72vw, 330px); transform: translate(calc(50vw - 50% - 10px), 8vh); }
+[dir="rtl"] .pic-card.big { transform: translate(calc(-50vw + 50% + 10px), 8vh); }
+.pic-card.celebrate { animation: celebrate 1s ease-in-out 2; }
+.pic-card.lose { animation: lose .6s; }
+@keyframes celebrate { 25% { rotate: -4deg; } 75% { rotate: 4deg; } }
+@keyframes lose { 20%, 60% { translate: -6px 0; filter: saturate(0) brightness(1.1); } 40%, 80% { translate: 6px 0; } }
+.pic-progress { height: 7px; border-radius: 6px; background: #eee8fb; margin-top: 5px; overflow: hidden; }
+.pic-progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffd23f, #ff6b9a); transition: width .5s; border-radius: 6px; }
+
+/* منطقة المطر */
+.rain { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.drop {
+  position: absolute; left: 0; top: 0; will-change: transform; cursor: grab; touch-action: none; pointer-events: auto;
+  padding: 12px 18px 14px; min-width: 64px; text-align: center;
+  border-radius: 50% 50% 46% 46% / 62% 62% 40% 40%;
+  background: radial-gradient(ellipse at 32% 26%, rgba(255, 255, 255, .95) 0 12%, rgba(255, 255, 255, .25) 13% 30%, rgba(190, 230, 255, .35) 60%, rgba(120, 190, 255, .45) 100%);
+  border: 2px solid rgba(255, 255, 255, .85);
+  box-shadow: inset -4px -6px 12px rgba(80, 150, 255, .35), 0 6px 16px rgba(40, 60, 140, .22);
+  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+}
+.drop span { font-family: var(--font-en); font-weight: 600; font-size: clamp(17px, 4.6vw, 26px); color: #22305e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .8); pointer-events: none; white-space: nowrap; }
+.drop::after { /* لمعة */ content: ''; position: absolute; top: 6px; left: 14px; width: 14px; height: 8px; border-radius: 50%;
+  background: rgba(255, 255, 255, .9); animation: shine 2.2s infinite; }
+@keyframes shine { 50% { opacity: .35; } }
+.sky-night .drop span { color: #1c2350; }
+.drop.dragging { cursor: grabbing; z-index: 20; scale: 1.12; box-shadow: 0 14px 30px rgba(40, 60, 140, .35); transition: scale .1s; }
+.drop.golden {
+  background: radial-gradient(ellipse at 32% 26%, #fffbe0 0 14%, #ffe680 30%, #ffc41f 75%, #f0a500 100%);
+  border-color: #fff3b0; box-shadow: 0 0 22px 6px rgba(255, 205, 50, .75), inset -4px -6px 12px rgba(220, 140, 0, .4);
+  animation: glow 1s infinite alternate;
+}
+.drop.golden span { color: #6b3d00; }
+@keyframes glow { to { box-shadow: 0 0 34px 12px rgba(255, 215, 60, .9), inset -4px -6px 12px rgba(220, 140, 0, .4); } }
+.drop.fade { transition: opacity .4s; opacity: 0; }
+.drop.splash { transition: opacity .4s, scale .4s; opacity: 0; scale: 1.5 .3; }
+.drop.burst { transition: opacity .35s, scale .35s; opacity: 0; scale: 1.6; filter: hue-rotate(-60deg) saturate(3); }
+
+/* الجملة */
+.sentence-wrap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; padding: 10px 10px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .35) 30%); }
+.sentence {
+  background: #fff; border-radius: 22px; padding: 16px 14px; text-align: center; box-shadow: 0 8px 26px rgba(40, 20, 90, .2);
+  font-family: var(--font-en); font-size: clamp(19px, 5vw, 34px); font-weight: 500; line-height: 1.7; color: var(--ink);
+  border: 4px solid #efe9ff;
+}
+.sentence.enter { animation: enter .45s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes enter { from { transform: translateY(30px); opacity: 0; } }
+.blank {
+  display: inline-block; min-width: 4em; height: 1.55em; vertical-align: middle; margin: 0 .15em;
+  border-radius: 12px; border: 3px dashed #b9a8ff; background: #f5f1ff; position: relative; transition: background .2s, border-color .2s, transform .2s;
+}
+.blank.ready { border-color: var(--grape); background: #ece6ff; animation: breathe 1s infinite; }
+.blank.hover { background: #d9ffe9; border-color: var(--mint); transform: scale(1.08); }
+.blank.filled { border-style: solid; border-color: var(--mint); background: #e2fff0; animation: none; }
+.blank.filled.gold { border-color: #ffc41f; background: #fff6c7; }
+.blank.shake { animation: shake .4s; border-color: #ff5a6e; background: #ffe5e9; }
+.blank-text { display: block; line-height: 1.3; font-weight: 700; color: #138a57; padding: 0 .3em; }
+.blank.gold .blank-text { color: #a86b00; }
+.sentence.fill .blank-text { animation: pop .5s; }
+@keyframes breathe { 50% { transform: scale(1.04); } }
+@keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+.flash-bad::after { content: ''; position: absolute; inset: 0; background: rgba(255, 60, 90, .16); pointer-events: none; z-index: 30; }
+
+.float-layer { position: absolute; inset: 0; pointer-events: none; z-index: 25; }
+.float { position: absolute; transform: translate(-50%, 0); font-family: var(--font-en); font-weight: 800; font-size: 30px;
+  animation: floatUp 1s ease-out forwards; text-shadow: 0 2px 0 #fff, 0 4px 10px rgba(0, 0, 0, .15); }
+.float.good { color: #1fb877; } .float.gold { color: #f0a500; font-size: 38px; } .float.bad { color: #ff4d64; }
+@keyframes floatUp { to { transform: translate(-50%, -70px); opacity: 0; } }
+.game-toast { position: absolute; top: 60%; left: 50%; transform: translateX(-50%); background: rgba(47, 37, 69, .9); color: #fff;
+  padding: 10px 18px; border-radius: 16px; font-weight: 800; font-size: 17px; white-space: nowrap; animation: toast 2.4s forwards; max-width: 92vw; white-space: normal; text-align: center; }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 10px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+.slow-badge { position: absolute; top: 72px; inset-inline-end: 12px; z-index: 6; background: #fff6c7; color: #8a5a00; font-weight: 800;
+  border-radius: 14px; padding: 6px 12px; box-shadow: var(--shadow); opacity: 0; transform: scale(.6); transition: .3s; }
+.slow-badge.show { opacity: 1; transform: none; }
+
+.overlay { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(30, 20, 60, .45); }
+.ov-card { background: #fff; border-radius: 26px; padding: 26px 34px; text-align: center; box-shadow: var(--shadow); }
+.ov-emoji { font-size: 54px; } .ov-title { font-size: 26px; font-weight: 900; } .ov-sub { color: var(--ink-soft); }
+
+/* وضع الأداء المنخفض: نلغي المؤثرات الثقيلة */
+.lowfx .drop { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.lowfx .drop::after, .lowfx .cloud, .lowfx .sky-stars i { animation: none; }
+.lowfx .drop.golden { animation: none; box-shadow: 0 0 0 4px #ffd23f; }
+.lowfx .cloud { display: none; }
+
+@media (min-width: 900px) {
+  .pic-card { width: 150px; }
+  .hud-item b { font-size: 26px; }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "word-rain",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "emulators": "firebase emulators:start --only auth,database --project demo-word-rain",
+    "test:rules": "node tests/rules.test.mjs",
+    "test:e2e": "node tests/e2e.cjs && node tests/editor.cjs && node tests/stages.cjs && node tests/touch.cjs"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.40.0",
+    "vite": "^8.4.4"
+  }
+}

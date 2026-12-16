@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#8fd3ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta http-equiv="Cache-Control" content="no-cache">
+  <title>مطر الكلمات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/base.css">
+  <link rel="stylesheet" href="./src/styles/game.css">
+  <link rel="stylesheet" href="./src/styles/play.css">
+</head>
+<body class="play">
+  <button class="mute-btn" id="muteBtn" type="button">🔊</button>
+  <div class="conn" id="conn">جاري إعادة الاتصال…</div>
+
+  <!-- تحميل -->
+  <section class="screen" id="s-loading"><div class="spinner"></div><p class="muted">لحظة…</p></section>
+
+  <!-- رابط غير صالح / بدون رمز -->
+  <section class="screen hidden" id="s-invalid">
+    <div class="big-emoji">📷</div>
+    <h1>صوّر الباركود من شاشة المعلم</h1>
+    <p class="muted" id="invalidWhy">هذا الرابط غير صالح أو انتهت صلاحيته.</p>
+  </section>
+
+  <!-- الاسم -->
+  <section class="screen hidden" id="s-name">
+    <div class="logo-rain">🌧️</div>
+    <h1>اكتب اسمك</h1>
+    <form id="nameForm" autocomplete="off" novalidate>
+      <input class="field name-input" id="nameInput" maxlength="24" placeholder="اسمك هنا" enterkeyhint="go" autocomplete="off" autocapitalize="words">
+      <div class="err" id="nameErr"></div>
+      <button class="btn green big" type="submit" id="nameBtn">التالي ←</button>
+    </form>
+  </section>
+
+  <!-- الأفاتار -->
+  <section class="screen hidden" id="s-avatar">
+    <h1>اختر شخصيتك</h1>
+    <div class="avatar-grid" id="avatarGrid"></div>
+    <div class="err" id="avatarErr"></div>
+    <button class="btn green big" id="avatarBtn" disabled>ادخل اللعبة 🎮</button>
+  </section>
+
+  <!-- اضغط للبدء (تفعيل الصوت عند الرجوع) -->
+  <section class="screen hidden" id="s-tap">
+    <div class="me-card" id="tapMe"></div>
+    <button class="btn green huge" id="tapBtn">اضغط للبدء ▶</button>
+    <p class="muted small">🔈 إذا لم تسمع الموسيقى، أطفئ الوضع الصامت</p>
+  </section>
+
+  <!-- الانتظار -->
+  <section class="screen hidden" id="s-wait">
+    <div class="me-card" id="waitMe"></div>
+    <div class="wait-pic" id="waitPic"></div>
+    <h2>انتظر حتى يبدأ المعلم ⏳</h2>
+    <div class="dots"><i></i><i></i><i></i></div>
+    <button class="btn ghost small" id="soundTest">🔊 جرّب الصوت</button>
+    <p class="muted small">🔈 إذا لم تسمع الموسيقى، أطفئ الوضع الصامت</p>
+  </section>
+
+  <!-- اللعبة -->
+  <section class="hidden" id="s-game"><div id="gameRoot"></div></section>
+
+  <!-- النهاية -->
+  <section class="screen hidden" id="s-end">
+    <div class="big-emoji">🏁</div>
+    <h1>انتهى الوقت!</h1>
+    <div class="end-pic" id="endPic"></div>
+    <div class="end-score">نقاطك: <b id="endScore">0</b></div>
+    <div class="muted" id="endStats"></div>
+    <h2>👀 انظر إلى شاشة المعلم لمعرفة الفائزين</h2>
+  </section>
+
+  <!-- مطرود -->
+  <section class="screen hidden" id="s-kicked">
+    <div class="big-emoji">🚪</div>
+    <h1>تم إخراجك من الجولة</h1>
+    <p class="muted">تحدّث مع المعلم إذا كان هذا خطأ.</p>
+  </section>
+
+  <!-- الدخول مغلق -->
+  <section class="screen hidden" id="s-closed">
+    <div class="big-emoji">🔒</div>
+    <h1>بدأت الجولة وأُغلق الدخول</h1>
+    <p class="muted">انتظر الجولة القادمة، ثم صوّر الباركود من شاشة المعلم.</p>
+  </section>
+
+  <script type="module" src="./src/play/main.js"></script>
+</body>
+</html>

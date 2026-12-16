@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font-family:sans-serif}
+.grid{display:grid;grid-template-columns:repeat(5,220px);gap:10px;padding:10px}
+.cell{font-size:14px;text-align:center}.cell svg{width:220px;height:220px}
+</style></head><body><div class="grid" id="g"></div>
+<script type="module">
+import { PICTURES, renderPicture } from '/src/common/pictures.js';
+const q=new URLSearchParams(location.search); const from=+(q.get('from')||0), to=+(q.get('to')||25), rev=q.has('rev')?+q.get('rev'):10;
+let h='';for(let i=from;i<Math.min(to,PICTURES.length);i++)h+=`<div class="cell">${renderPicture(i,rev)}<div>${i+1} ${PICTURES[i].name}</div></div>`;
+document.getElementById('g').innerHTML=h;
+</script></body></html>
