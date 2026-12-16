@@ -1,5 +1,6 @@
 // أدوات عامة صغيرة
 
+import { t } from './i18n.js';
 /** رمز عشوائي آمن من حروف وأرقام سهلة القراءة */
 export function randomCode(len = 6, alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789') {
   const bytes = crypto.getRandomValues(new Uint8Array(len));
@@ -33,10 +34,10 @@ export function cleanName(s) {
 /** التحقق من الاسم: 2–20 حرفًا، عربي أو إنجليزي (مع أرقام ومسافات) */
 export function validateName(s) {
   const n = cleanName(s);
-  if (n.length < 2) return 'الاسم قصير جدًا (حرفان على الأقل)';
-  if (n.length > 20) return 'الاسم طويل جدًا (20 حرفًا كحد أقصى)';
-  if (!/^[\p{Script=Arabic}A-Za-z0-9 ._\-'ـ]+$/u.test(n)) return 'استعمل حروفًا عربية أو إنجليزية فقط';
-  if (!/[\p{Script=Arabic}A-Za-z]/u.test(n)) return 'يجب أن يحتوي الاسم على حروف';
+  if (n.length < 2) return t('الاسم قصير جدًا (حرفان على الأقل)');
+  if (n.length > 20) return t('الاسم طويل جدًا (20 حرفًا كحد أقصى)');
+  if (!/^[\p{Script=Arabic}\p{Script=Hebrew}A-Za-z0-9 ._\-'ـ״׳]+$/u.test(n)) return t('استعمل حروفًا عربية أو عبرية أو إنجليزية فقط');
+  if (!/[\p{Script=Arabic}\p{Script=Hebrew}A-Za-z]/u.test(n)) return t('يجب أن يحتوي الاسم على حروف');
   return '';
 }
 /** مفتاح الاسم لمنع التكرار (لا يتأثر بالحالة أو المسافات أو التشكيل) */

@@ -2,6 +2,7 @@
 // صفحة الطالب (play.html)
 // التسلسل: رمز الباركود ← الاسم ← الأفاتار ← الانتظار ← اللعب ← النتيجة
 // ===============================================================
+import { t, applyPageLang, mountLangPicker } from '../common/i18n.js';
 import { auth, db, serverNow, onConnection, configMissing } from '../firebase.js';
 import { signInAnonymously, onAuthStateChanged } from 'firebase/auth';
 import { ref, get, set, update, remove, onValue, onDisconnect, serverTimestamp } from 'firebase/database';
@@ -12,6 +13,14 @@ import { renderPicture, PICTURE_COUNT } from '../common/pictures.js';
 import { unlockAudio, bindMuteButton, startMusic, stopMusic, sfx, audioReady } from '../common/audio.js';
 import { confettiRain } from '../common/confetti.js';
 import { WordRainGame } from '../game/engine.js';
+
+applyPageLang();
+{
+  const box = document.createElement('div');
+  box.className = 'lang-float';
+  document.body.appendChild(box);
+  mountLangPicker(box);
+}
 
 // ---------------- حالة الصفحة ----------------
 const url = new URLSearchParams(location.search);
@@ -57,10 +66,10 @@ function invalid(why) {
 }
 
 // ---------------- البداية ----------------
-boot().catch((e) => { console.error(e); invalid('حدث خطأ في الاتصال. صوّر الباركود من شاشة المعلم مرة أخرى.'); });
+boot().catch((e) => { console.error(e); invalid(t('حدث خطأ في الاتصال. صوّر الباركود من شاشة المعلم مرة أخرى.')); });
 
 async function boot() {
-  if (configMissing) return invalid('اللعبة غير مُعدّة بعد (إعدادات Firebase ناقصة).');
+  if (configMissing) return invalid(t('اللعبة غير مُعدّة بعد (إعدادات Firebase ناقصة).'));
   const saved = JSON.parse(localStorage.getItem('wr_session') || 'null');
   // بدون رمز الغرفة: نسمح فقط بالرجوع لجولة دخلها هذا الجهاز من قبل
   if (!room && saved?.room) room = saved.room;
@@ -76,7 +85,7 @@ async function boot() {
       await set(ref(db, P.access(room, uid)), { t: token, at: serverTimestamp() });
       hasAccess = true;
     } catch {
-      return invalid('انتهت صلاحية هذا الرابط أو أُغلق الدخول.');
+      return invalid(t('انتهت صلاحية هذا الرابط أو أُغلق الدخول.'));
     }
   }
   // نحذف الرمز من شريط العنوان: لو أرسل أحد الرابط لن يفيده
@@ -152,7 +161,7 @@ function startNameFlow() {
     } catch (ex) {
       const st = (await safeGet(P.state(room))).val();
       if (st && st.status !== 'lobby') return show('s-closed');
-      $('#nameErr').textContent = 'هذا الاسم مستعمل في الجولة — أضف حرفًا أو اسم العائلة';
+      $('#nameErr').textContent = t('هذا الاسم مستعمل في الجولة — أضف حرفًا أو اسم العائلة');
       sfx.wrong();
     } finally { btn.disabled = false; }
   });
@@ -198,7 +207,7 @@ async function createPlayer() {
   } catch {
     const st = (await safeGet(P.state(room))).val();
     if (st && st.status !== 'lobby') return show('s-closed');
-    $('#avatarErr').textContent = 'هذا الجهاز مسجّل مسبقًا في هذه الجولة باسم آخر';
+    $('#avatarErr').textContent = t('هذا الجهاز مسجّل مسبقًا في هذه الجولة باسم آخر');
     btn.disabled = false;
   }
 }
@@ -354,7 +363,7 @@ async function finish() {
   releaseWakeLock();
   const s = snap || me || {};
   $('#endScore').textContent = s.score || 0;
-  $('#endStats').textContent = `✅ ${s.correct || 0} صحيحة · ❌ ${s.wrong || 0} أغلاط · 🖼️ ${s.completed || 0} صور مكتملة`;
+  $('#endStats').textContent = t('✅ {c} صحيحة · ❌ {w} أغلاط · 🖼️ {p} صور مكتملة', { c: s.correct || 0, w: s.wrong || 0, p: s.completed || 0 });
   $('#endPic').innerHTML = renderPicture(pictureId ?? 0, s.completed ? 10 : s.revealed || 0);
   show('s-end');
   sfx.applause(3);

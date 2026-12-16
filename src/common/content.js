@@ -5,6 +5,7 @@
 // ===============================================================
 
 // علامة الفراغ التي يجوز للمشرف كتابتها بنفسه: ثلاث شرطات سفلية أو أكثر
+import { t } from './i18n.js';
 export const BLANK_RE = /_{2,}/;
 
 // علامات الترقيم التي تُزال من أطراف الكلمة عند المقارنة
@@ -66,9 +67,9 @@ export function findOccurrences(sentence, word) {
 export function analyzeRow(row) {
   const s = cleanSpaces(row?.s);
   const w = cleanSpaces(row?.w).replace(EDGE_PUNCT, '');
-  if (!s && !w) return { status: 'empty', message: 'الصف فارغ — اكتب الجملة والكلمة أو احذف الصف' };
-  if (!s) return { status: 'empty', message: 'اكتب الجملة' };
-  if (!w) return { status: 'empty', message: 'اكتب الكلمة' };
+  if (!s && !w) return { status: 'empty', message: t('الصف فارغ — اكتب الجملة والكلمة أو احذف الصف') };
+  if (!s) return { status: 'empty', message: t('اكتب الجملة') };
+  if (!w) return { status: 'empty', message: t('اكتب الكلمة') };
 
   // الحالة 1: المشرف كتب الفراغ بنفسه ___
   const bm = s.match(BLANK_RE);
@@ -87,12 +88,12 @@ export function analyzeRow(row) {
   const tokens = tokenize(s);
   const occ = findOccurrences(s, w);
   if (occ.length === 0) {
-    return { status: 'missing', message: 'الكلمة غير موجودة في الجملة', tokens };
+    return { status: 'missing', message: t('الكلمة غير موجودة في الجملة'), tokens };
   }
   let start = occ[0];
   if (occ.length > 1) {
     if (Number.isInteger(row.pos) && occ.includes(row.pos)) start = row.pos;
-    else return { status: 'ambiguous', message: 'الكلمة مكررة — انقر على الموضع الذي يكون فيه الفراغ', occurrences: occ, tokens };
+    else return { status: 'ambiguous', message: t('الكلمة مكررة — انقر على الموضع الذي يكون فيه الفراغ'), occurrences: occ, tokens };
   }
   const len = normWord(w).split(' ').length;
   const first = tokens[start];

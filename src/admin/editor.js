@@ -4,6 +4,7 @@
 // - Enter ينشئ صفًا جديدًا، ولصق عدة أسطر ينشئ صفًا لكل سطر
 // - حفظ تلقائي للمسودة في المتصفح، وحفظ نهائي في Firebase كمجموعات
 // ===============================================================
+import { t } from '../common/i18n.js';
 import { db } from '../firebase.js';
 import { ref, onValue, set, remove, push, serverTimestamp } from 'firebase/database';
 import { P, MIN_SENTENCES } from '../common/room.js';
@@ -37,7 +38,7 @@ export function initEditor() {
 
   $('#newSetBtn').addEventListener('click', async () => {
     const id = push(ref(db, P.sets())).key;
-    const data = { name: `درس ${Object.keys(sets).length + 1}`, rows: [{ s: '', w: '' }], count: 0 };
+    const data = { name: t('درس {n}', { n: Object.keys(sets).length + 1 }), rows: [{ s: '', w: '' }], count: 0 };
     sets[id] = { ...data, updatedAt: Date.now() }; // نفتحها فورًا قبل رد السيرفر
     open(id);
     setTimeout(() => $('#setName').select(), 50);
@@ -47,11 +48,11 @@ export function initEditor() {
   $('#dupSetBtn').addEventListener('click', async () => {
     if (!curId) return;
     const id = push(ref(db, P.sets())).key;
-    await set(ref(db, P.set(id)), { name: `${name} (نسخة)`.slice(0, 60), rows: cleanRows(rows), count: compileItems(rows).length, updatedAt: serverTimestamp() });
+    await set(ref(db, P.set(id)), { name: t('{name} (نسخة)', { name }).slice(0, 60), rows: cleanRows(rows), count: compileItems(rows).length, updatedAt: serverTimestamp() });
     open(id);
   });
   $('#delSetBtn').addEventListener('click', async () => {
-    if (!curId || !confirm(`حذف المجموعة "${name}" نهائيًا؟`)) return;
+    if (!curId || !confirm(t('حذف المجموعة "{name}" نهائيًا؟', { name }))) return;
     const id = curId; curId = null;
     localStorage.removeItem(draftKey(id));
     await remove(ref(db, P.set(id)));
@@ -85,8 +86,8 @@ function renderList() {
   $('#setList').innerHTML = ids.map((id) => {
     const s = sets[id];
     const n = s.count ?? compileItems(toArr(s.rows)).length;
-    return `<li class="${id === curId ? 'active' : ''}" data-id="${id}"><span>${esc(s.name)}</span><small>${n} جملة</small></li>`;
-  }).join('') || '<li class="muted">لا توجد مجموعات</li>';
+    return `<li class="${id === curId ? 'active' : ''}" data-id="${id}"><span>${esc(s.name)}</span><small>${t('{n} جملة', { n })}</small></li>`;
+  }).join('') || `<li class="muted">${t('لا توجد مجموعات')}</li>`;
   $('#setList').querySelectorAll('li[data-id]').forEach((li) => li.addEventListener('click', () => open(li.dataset.id)));
 }
 
@@ -139,11 +140,11 @@ function rowEl(r, i) {
   const el = document.createElement('div');
   el.className = 'row';
   el.innerHTML = `
-    <span class="handle" title="اسحب لتغيير الترتيب">⋮⋮</span>
+    <span class="handle" title="${t('اسحب لتغيير الترتيب')}">⋮⋮</span>
     <span class="num">${i + 1}</span>
     <input class="field s" dir="ltr" placeholder="I go to school every day." value="${esc(r.s || '')}" spellcheck="true">
     <input class="field w" dir="ltr" placeholder="go" value="${esc(r.w || '')}" spellcheck="false" autocapitalize="off">
-    <button class="del" type="button" title="حذف الصف">🗑️</button>
+    <button class="del" type="button" title="${t('حذف الصف')}">🗑️</button>
     <div class="row-foot"><span class="preview" dir="ltr"></span><span class="msg"></span><div class="tokens" dir="ltr"></div></div>`;
   const s = el.querySelector('.s');
   const w = el.querySelector('.w');
@@ -216,7 +217,7 @@ function validateRow(el) {
   if (a.status === 'ok') {
     el.classList.add('ok');
     prev.innerHTML = esc(a.before) + '<mark>____</mark>' + esc(a.after);
-    msg.textContent = `✓ الجواب: ${a.answer}`;
+    msg.textContent = t('✓ الجواب: {a}', { a: a.answer });
   } else if (a.status === 'ambiguous') {
     el.classList.add('warn');
     msg.textContent = '⚠️ ' + a.message;
@@ -233,7 +234,7 @@ function validateRow(el) {
     });
   } else if (untouched) {
     el.classList.add('blank');
-    msg.textContent = 'صف فارغ — املأه أو احذفه';
+    msg.textContent = t('صف فارغ — املأه أو احذفه');
   } else {
     el.classList.add(a.status === 'missing' ? 'bad' : 'warn');
     msg.textContent = (a.status === 'missing' ? '❌ ' : '✏️ ') + a.message;
@@ -244,9 +245,9 @@ function validateRow(el) {
 function updateCount() {
   const n = compileItems(rows).length;
   const el = $('#readyCount');
-  el.textContent = `✅ ${n} جملة جاهزة`;
+  el.textContent = t('✅ {n} جملة جاهزة', { n });
   el.classList.toggle('low', n < MIN_SENTENCES);
-  el.title = n < MIN_SENTENCES ? `تحتاج ${MIN_SENTENCES} جمل على الأقل لبدء جولة` : '';
+  el.title = n < MIN_SENTENCES ? t('تحتاج {min} جمل على الأقل لبدء جولة', { min: MIN_SENTENCES }) : '';
 }
 
 // ---------------- تغيير الترتيب بالسحب ----------------
@@ -300,7 +301,7 @@ function touched() {
 function setSaveState(st) {
   const el = $('#saveState');
   el.dataset.st = st;
-  el.textContent = st === 'saved' ? '✓ محفوظ' : st === 'draft' ? '📝 مسودة محفوظة على هذا الجهاز — اضغط حفظ' : st === 'saving' ? 'جاري الحفظ…' : '';
+  el.textContent = st === 'saved' ? t('✓ محفوظ') : st === 'draft' ? t('📝 مسودة محفوظة على هذا الجهاز — اضغط حفظ') : st === 'saving' ? t('جاري الحفظ…') : '';
 }
 
 async function save() {
@@ -310,13 +311,13 @@ async function save() {
   rows.forEach((r, i) => {
     if (analyzeRow(r).status !== 'ok' && firstBad < 0) firstBad = i;
   });
-  if (!name.trim()) { $('#setName').focus(); alert('اكتب اسم المجموعة'); return; }
+  if (!name.trim()) { $('#setName').focus(); alert(t('اكتب اسم المجموعة')); return; }
   if (firstBad >= 0) {
     const el = box.children[firstBad];
     el.scrollIntoView({ block: 'center', behavior: 'smooth' });
     el.classList.add('flash');
     setTimeout(() => el.classList.remove('flash'), 1200);
-    alert('لا يمكن الحفظ: يوجد صف غير مكتمل أو فيه خطأ (الصف رقم ' + (firstBad + 1) + '). املأه أو احذفه.');
+    alert(t('لا يمكن الحفظ: يوجد صف غير مكتمل أو فيه خطأ (الصف رقم {n}). املأه أو احذفه.', { n: firstBad + 1 }));
     return;
   }
   setSaveState('saving');
@@ -327,7 +328,7 @@ async function save() {
     setSaveState('saved');
   } catch (e) {
     setSaveState('draft');
-    alert('تعذّر الحفظ: ' + (e?.message || e));
+    alert(t('تعذّر الحفظ: {e}', { e: e?.message || e }));
   }
 }
 

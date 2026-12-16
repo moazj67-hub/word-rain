@@ -4,6 +4,7 @@
 // - الحركة عبر transform و requestAnimationFrame فقط (خفيف على الجوالات)
 // - المحرك لا يعرف شيئًا عن Firebase: يرسل الأحداث عبر onProgress/onEvent
 // ===============================================================
+import { t } from '../common/i18n.js';
 import { renderPicture, PIECES } from '../common/pictures.js';
 import { sfx, setMusicTempo } from '../common/audio.js';
 import { confetti, setLowFx } from '../common/confetti.js';
@@ -66,17 +67,17 @@ export class WordRainGame {
         <div class="sky-deco"><div class="sky-sun"></div><div class="sky-moon"></div><div class="sky-stars"></div>
           <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div>
         <div class="hud">
-          <div class="hud-item hud-score"><span class="hud-label">النقاط</span><b class="score">0</b></div>
-          <div class="hud-item hud-stage"><span class="hud-label">المرحلة</span><b class="stage">1</b></div>
-          <div class="hud-item hud-time"><span class="hud-label">الوقت</span><b class="time">--:--</b></div>
-          <div class="hud-item hud-miss" title="الأغلاط"><span class="hud-label">أغلاط</span><b class="miss">0</b></div>
+          <div class="hud-item hud-score"><span class="hud-label">${t('النقاط')}</span><b class="score">0</b></div>
+          <div class="hud-item hud-stage"><span class="hud-label">${t('المرحلة')}</span><b class="stage">1</b></div>
+          <div class="hud-item hud-time"><span class="hud-label">${t('الوقت')}</span><b class="time">--:--</b></div>
+          <div class="hud-item hud-miss" title="${t('الأغلاط')}"><span class="hud-label">${t('أغلاط')}</span><b class="miss">0</b></div>
         </div>
-        <button class="pic-card" type="button" aria-label="صورتك"><div class="pic-holder"></div><div class="pic-progress"><i></i></div></button>
-        <div class="slow-badge">🐢 المطر أبطأ!</div>
+        <button class="pic-card" type="button" aria-label="${t('صورتك')}"><div class="pic-holder"></div><div class="pic-progress"><i></i></div></button>
+        <div class="slow-badge">${t('🐢 المطر أبطأ!')}</div>
         <div class="rain"></div>
         <div class="sentence-wrap"><div class="sentence" dir="ltr"><span class="before"></span><span class="blank"><span class="blank-text"></span></span><span class="after"></span></div></div>
         <div class="float-layer"></div>
-        <div class="overlay pause-ov hidden"><div class="ov-card"><div class="ov-emoji">⏸️</div><div class="ov-title">إيقاف مؤقت</div><div class="ov-sub">انتظر المعلم…</div></div></div>
+        <div class="overlay pause-ov hidden"><div class="ov-card"><div class="ov-emoji">⏸️</div><div class="ov-title">${t('إيقاف مؤقت')}</div><div class="ov-sub">${t('انتظر المعلم…')}</div></div></div>
       </div>`;
     const q = (s) => this.root.querySelector(s);
     this.el = {
@@ -384,7 +385,7 @@ export class WordRainGame {
       this.slowUntil = performance.now() + SLOW_MS;
       sfx.golden();
       confetti({ count: 50, x: 0.5, y: 0.75, spread: 0.6 });
-      this._toast('✨ كلمة ذهبية! بونص + إبطاء المطر');
+      this._toast(t('✨ كلمة ذهبية! بونص + إبطاء المطر'));
     } else sfx.correct();
 
     // كشف قطعة من الصورة
@@ -414,7 +415,7 @@ export class WordRainGame {
 
   _missed(d) {
     sfx.miss();
-    this._floatText('فاتتك!', 'bad', d);
+    this._floatText(t('فاتتك!'), 'bad', d);
     this._vanish(d, 'splash');
     this._mistake();
   }
@@ -431,7 +432,7 @@ export class WordRainGame {
       this._renderPicture();
       this.el.picCard.classList.add('lose');
       setTimeout(() => this.el.picCard.classList.remove('lose'), 700);
-      this._toast('💔 3 أغلاط — اختفت قطعة من صورتك');
+      this._toast(t('💔 3 أغلاط — اختفت قطعة من صورتك'));
     }
     this.el.game.classList.add('flash-bad');
     setTimeout(() => this.el.game.classList.remove('flash-bad'), 250);
@@ -446,7 +447,7 @@ export class WordRainGame {
     setTimeout(() => confetti({ count: 80, x: 0.2, y: 0.4 }), 300);
     setTimeout(() => confetti({ count: 80, x: 0.8, y: 0.4 }), 500);
     this.el.picCard.classList.add('big', 'celebrate');
-    this._toast(s.stage < MAX_STAGE ? '🎉 اكتملت الصورة! المرحلة التالية…' : '🎉 اكتملت الصورة! أنت بطل');
+    this._toast(s.stage < MAX_STAGE ? t('🎉 اكتملت الصورة! المرحلة التالية…') : t('🎉 اكتملت الصورة! أنت بطل'));
     this._emit('complete', { stage: s.stage });
     setTimeout(() => {
       if (!this.running) return;
@@ -469,7 +470,7 @@ export class WordRainGame {
     this.el.game.classList.remove('sky-morning', 'sky-sunset', 'sky-night');
     this.el.game.classList.add(`sky-${cfg.sky}`);
     setMusicTempo(124 + (this.state.stage - 1) * 6);
-    if (announce) { sfx.stage(); this._toast(`🚀 المرحلة ${this.state.stage} — ${cfg.label}`); }
+    if (announce) { sfx.stage(); this._toast(t('🚀 المرحلة {n} — {label}', { n: this.state.stage, label: t(cfg.label) })); }
   }
 
   // ---------------- رسم ----------------

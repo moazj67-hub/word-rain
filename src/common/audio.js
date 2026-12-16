@@ -3,6 +3,7 @@
 // (لا توجد ملفات موسيقى، فلا مشاكل حقوق ولا تحميل)
 // ===============================================================
 
+import { t } from './i18n.js';
 let ctx = null;
 let master = null;
 let musicBus = null;
@@ -43,7 +44,7 @@ export function onMuteChange(fn) { muteListeners.add(fn); return () => muteListe
 
 /** زر كتم الصوت جاهز (يظهر دائمًا) */
 export function bindMuteButton(btn) {
-  const paint = () => { btn.textContent = muted ? '🔇' : '🔊'; btn.setAttribute('aria-label', muted ? 'تشغيل الصوت' : 'كتم الصوت'); };
+  const paint = () => { btn.textContent = muted ? '🔇' : '🔊'; btn.setAttribute('aria-label', muted ? t('تشغيل الصوت') : t('كتم الصوت')); };
   btn.addEventListener('click', () => { unlockAudio(); setMuted(!muted); });
   onMuteChange(paint); paint();
 }

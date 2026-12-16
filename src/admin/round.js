@@ -1,6 +1,7 @@
 // ===============================================================
 // إدارة الجولة: إنشاء الغرفة، الباركود المتجدد، التحكم، السباق، التتويج
 // ===============================================================
+import { t, lang } from '../common/i18n.js';
 import QRCode from 'qrcode';
 import { db, serverNow } from '../firebase.js';
 import { ref, set, update, remove, onValue, get, serverTimestamp } from 'firebase/database';
@@ -39,7 +40,7 @@ export function initRound(u) {
   $('#startBtn').addEventListener('click', startRound);
   $('#pauseBtn').addEventListener('click', pauseRound);
   $('#resumeBtn').addEventListener('click', resumeRound);
-  $('#endBtn').addEventListener('click', () => { if (confirm('إنهاء الجولة الآن؟')) endRound(); });
+  $('#endBtn').addEventListener('click', () => { if (confirm(t('إنهاء الجولة الآن؟'))) endRound(); });
   $('#cancelRoomBtn').addEventListener('click', cancelRoom);
   $('#newRoundBtn').addEventListener('click', newRound);
   $('#demoBtn').addEventListener('click', toggleDemo);
@@ -61,8 +62,8 @@ function fillSetSelect() {
   const sel = $('#setSelect');
   const prev = sel.value || localStorage.getItem('wr_last_set');
   const ids = Object.keys(sets).sort((a, b) => (sets[b].updatedAt || 0) - (sets[a].updatedAt || 0));
-  sel.innerHTML = ids.map((id) => `<option value="${id}">${esc(sets[id].name)} — ${getSetItems(id).length} جملة</option>`).join('') ||
-    '<option value="">لا توجد مجموعات — أضفها من تبويب المحتوى</option>';
+  sel.innerHTML = ids.map((id) => `<option value="${id}">${t('{name} — {n} جملة', { name: esc(sets[id].name), n: getSetItems(id).length })}</option>`).join('') ||
+    `<option value="">${t('لا توجد مجموعات — أضفها من تبويب المحتوى')}</option>`;
   if (prev && sets[prev]) sel.value = prev;
   setInfo();
 }
@@ -70,7 +71,7 @@ function setInfo() {
   const id = $('#setSelect').value;
   const n = id ? getSetItems(id).length : 0;
   const ok = n >= MIN_SENTENCES;
-  $('#setInfo').innerHTML = id ? (ok ? `✅ ${n} جملة جاهزة` : `⚠️ هذه المجموعة فيها ${n} جمل فقط — تحتاج ${MIN_SENTENCES} على الأقل`) : '';
+  $('#setInfo').innerHTML = id ? (ok ? t('✅ {n} جملة جاهزة', { n }) : t('⚠️ هذه المجموعة فيها {n} جمل فقط — تحتاج {min} على الأقل', { n, min: MIN_SENTENCES })) : '';
   $('#setInfo').className = 'hint ' + (ok ? 'good' : 'bad');
   $('#createRoomBtn').disabled = !ok;
 }
@@ -85,7 +86,7 @@ async function createRoom() {
   unlockAudio();
   const setId = $('#setSelect').value;
   const items = getSetItems(setId);
-  if (items.length < MIN_SENTENCES) { $('#setupErr').textContent = `تحتاج ${MIN_SENTENCES} جمل على الأقل`; return; }
+  if (items.length < MIN_SENTENCES) { $('#setupErr').textContent = t('تحتاج {min} جمل على الأقل', { min: MIN_SENTENCES }); return; }
   localStorage.setItem('wr_last_set', setId);
   const id = randomCode(6);
   const tok = randomToken();
@@ -100,7 +101,7 @@ async function createRoom() {
     localStorage.setItem(ROOM_KEY, id);
     attachRoom(id);
   } catch (e) {
-    $('#setupErr').textContent = 'تعذّر إنشاء الغرفة: ' + (e?.message || e);
+    $('#setupErr').textContent = t('تعذّر إنشاء الغرفة: {e}', { e: e?.message || e });
   } finally { $('#createRoomBtn').disabled = false; }
 }
 
@@ -135,7 +136,7 @@ function onState(st) {
   state = st;
   if (!st) return;
   const s = st.status;
-  $('#statusPill').textContent = { lobby: '⏳ الانتظار — الدخول مفتوح', playing: '🎮 اللعب جارٍ', paused: '⏸ إيقاف مؤقت', ended: '🏁 انتهت' }[s] || s;
+  $('#statusPill').textContent = { lobby: t('⏳ الانتظار — الدخول مفتوح'), playing: t('🎮 اللعب جارٍ'), paused: t('⏸ إيقاف مؤقت'), ended: t('🏁 انتهت') }[s] || s;
   $('#statusPill').dataset.st = s;
   $('#startBtn').classList.toggle('hidden', s !== 'lobby');
   $('#pauseBtn').classList.toggle('hidden', s !== 'playing');
@@ -168,7 +169,7 @@ async function rotateToken() {
     await set(ref(db, P.secret(roomId)), { cur, prev, exp: serverNow() + TOKEN_VALID_MS });
   } catch { return; }
   rotateAt = Date.now();
-  const link = new URL(`play.html?r=${roomId}&t=${cur}`, location.href).href;
+  const link = new URL(`play.html?r=${roomId}&t=${cur}&lang=${lang}`, location.href).href;
   const svg = await QRCode.toString(link, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#2f2545', light: '#ffffff' } });
   $('#qr').innerHTML = svg;
   $('#qr').dataset.link = link; // للاختبار الآلي
@@ -199,8 +200,8 @@ function pickBalanced(counts) {
 async function startRound() {
   unlockAudio();
   const total = Object.keys(realPlayers).length + Object.keys(demoPlayers).length;
-  if (!total) { alert('لا يوجد طلاب بعد. انتظر دخولهم أو شغّل وضع التجربة.'); return; }
-  if ((roomContent?.items?.length || 0) < MIN_SENTENCES) { alert(`المجموعة تحتاج ${MIN_SENTENCES} جمل على الأقل`); return; }
+  if (!total) { alert(t('لا يوجد طلاب بعد. انتظر دخولهم أو شغّل وضع التجربة.')); return; }
+  if ((roomContent?.items?.length || 0) < MIN_SENTENCES) { alert(t('المجموعة تحتاج {min} جمل على الأقل', { min: MIN_SENTENCES })); return; }
   // يُغلق الدخول فورًا + نبطل الرمز الحالي
   await update(ref(db, P.room(roomId)), {
     'state/status': 'playing',
@@ -223,7 +224,7 @@ async function endRound() {
   finally { ending = false; }
 }
 async function cancelRoom() {
-  if (!confirm('إلغاء هذه الغرفة؟ سيخرج كل الطلاب منها.')) return;
+  if (!confirm(t('إلغاء هذه الغرفة؟ سيخرج كل الطلاب منها.'))) return;
   const id = roomId;
   detach();
   stopDemo();
@@ -270,7 +271,7 @@ function toggleDemo() {
   for (const pid of Object.values(pictures)) counts[pid]++;
   for (const p of Object.values(demoPlayers)) { p.pic = pickBalanced(counts); counts[p.pic]++; }
   $('#demoBtn').classList.add('on');
-  $('#demoBtn').textContent = '🧪 إيقاف التجربة';
+  $('#demoBtn').textContent = t('🧪 إيقاف التجربة');
   demoIv = setInterval(() => {
     if (state?.status !== 'playing') return;
     stepDemo(demoPlayers, (roomContent?.items || []).map((i) => i.w), state.stage || 1);
@@ -283,7 +284,7 @@ function stopDemo() {
   clearInterval(demoIv); demoIv = 0;
   demoPlayers = {};
   $('#demoBtn').classList.remove('on');
-  $('#demoBtn').textContent = '🧪 وضع تجربة';
+  $('#demoBtn').textContent = t('🧪 وضع تجربة');
 }
 
 // ---------------- الرسم ----------------
@@ -307,7 +308,7 @@ function render() {
       <span class="av">${renderAvatar(p.avatar)}</span>
       <span class="nm">${esc(p.name)}</span>
       <span class="sc">${p.score || 0}</span>
-      ${p.demo ? '' : `<span class="acts"><button class="mini" data-act="edit" data-uid="${p.uid}" title="تعديل الاسم">✏️</button><button class="mini" data-act="kick" data-uid="${p.uid}" title="حذف اللاعب">🗑️</button></span>`}
+      ${p.demo ? '' : `<span class="acts"><button class="mini" data-act="edit" data-uid="${p.uid}" title="${t('تعديل الاسم')}">✏️</button><button class="mini" data-act="kick" data-uid="${p.uid}" title="${t('حذف اللاعب')}">🗑️</button></span>`}
     </li>`).join('');
   $('#boardList').querySelectorAll('button.mini').forEach((b) => b.addEventListener('click', () => (b.dataset.act === 'edit' ? editName(b.dataset.uid) : kick(b.dataset.uid))));
 
@@ -360,7 +361,7 @@ function editName(uid) {
     const err = validateName(name);
     if (err) { $('#nameDlgErr').textContent = err; return; }
     const key = nameKey(name);
-    if (names[key] && names[key] !== uid) { $('#nameDlgErr').textContent = 'هذا الاسم مستعمل — أضف حرفًا أو اسم العائلة'; return; }
+    if (names[key] && names[key] !== uid) { $('#nameDlgErr').textContent = t('هذا الاسم مستعمل — أضف حرفًا أو اسم العائلة'); return; }
     const upd = {};
     if (p.nameKey && p.nameKey !== key) upd[`names/${p.nameKey}`] = null;
     upd[`names/${key}`] = uid;
@@ -373,7 +374,7 @@ function editName(uid) {
 
 async function kick(uid) {
   const p = realPlayers[uid];
-  if (!p || !confirm(`حذف "${p.name}" من الجولة؟ لن يستطيع هذا الجهاز الدخول مرة أخرى في هذه الجولة.`)) return;
+  if (!p || !confirm(t('حذف "{name}" من الجولة؟ لن يستطيع هذا الجهاز الدخول مرة أخرى في هذه الجولة.', { name: p.name }))) return;
   const upd = { [`kicked/${uid}`]: true, [`players/${uid}`]: null, [`pictures/${uid}`]: null };
   if (p.nameKey) upd[`names/${p.nameKey}`] = null;
   await update(ref(db, P.room(roomId)), upd);
@@ -386,7 +387,7 @@ function showResults() {
   resultsShown = roomId;
   clearInterval(demoIv);
   // ننتظر قليلًا حتى تصل آخر نقاط من جوالات الطلاب
-  $('#statusPill').textContent = '🏁 انتهت — جاري جمع النتائج…';
+  $('#statusPill').textContent = t('🏁 انتهت — جاري جمع النتائج…');
   setTimeout(paintResults, 2500);
 }
 
@@ -414,8 +415,8 @@ function paintResults() {
   const rows = Object.entries(agg).sort((a, b) => b[1] - a[1]).slice(0, 12);
   $('#report').innerHTML = rows.length ? rows.map(([w, n]) => {
     const it = items.find((x) => x.w.toLowerCase().replace(/[.#$\[\]\/]/g, '_') === w);
-    return `<li><b dir="ltr">${esc(it ? it.w : w)}</b> <span class="cnt">${n} ${n === 1 ? 'خطأ' : 'أخطاء'}</span>${it ? `<div class="ctx" dir="ltr">${esc(it.b)}<mark>${esc(it.w)}</mark>${esc(it.a)}</div>` : ''}</li>`;
-  }).join('') : '<li class="muted">لا توجد أخطاء — ممتاز! 🎉</li>';
+    return `<li><b dir="ltr">${esc(it ? it.w : w)}</b> <span class="cnt">${n} ${n === 1 ? t('خطأ') : t('أخطاء')}</span>${it ? `<div class="ctx" dir="ltr">${esc(it.b)}<mark>${esc(it.w)}</mark>${esc(it.a)}</div>` : ''}</li>`;
+  }).join('') : `<li class="muted">${t('لا توجد أخطاء — ممتاز! 🎉')}</li>`;
 
   // احتفال
   sfx.fanfare();
