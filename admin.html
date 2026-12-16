@@ -44,24 +44,16 @@
     <section id="v-login" class="view center hidden">
       <form class="card narrow login" id="loginForm">
         <div class="big-ico">🌧️</div>
-        <h1>دخول المشرف</h1>
+        <h1>دخول المعلم</h1>
         <input class="field" id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="username" dir="ltr" required>
         <input class="field" id="password" type="password" placeholder="كلمة السر" autocomplete="current-password" dir="ltr" required>
         <div class="err" id="loginErr"></div>
         <button class="btn big" type="submit">دخول</button>
+        <button class="btn ghost" type="button" id="signupBtn">معلم جديد؟ أنشئ حسابًا</button>
         <button class="linkish" type="button" id="forgotBtn">نسيت كلمة السر؟</button>
       </form>
     </section>
 
-    <!-- ليس مشرفًا -->
-    <section id="v-notadmin" class="view center hidden">
-      <div class="card narrow">
-        <h2>🔐 هذا الحساب ليس مشرفًا بعد</h2>
-        <p>أضف هذا المعرّف في قاعدة البيانات تحت <code>admins</code> بالقيمة <code>true</code> (الخطوة 4 في دليل التشغيل):</p>
-        <div class="uid-box"><code id="myUid" dir="ltr"></code> <button class="btn small ghost" id="copyUid">نسخ</button></div>
-        <button class="btn small" id="recheckAdmin">تحقق مرة أخرى</button>
-      </div>
-    </section>
 
     <!-- ===================== الجولة ===================== -->
     <section id="v-round" class="view hidden">

@@ -29,7 +29,6 @@ await fetch(`${DB}/.json?ns=${NS}`, { method: 'DELETE', headers: { Authorization
 const A = client();
 const cred = await createUserWithEmailAndPassword(A.auth, `t${Date.now()}@test.com`, 'secret123');
 const adminUid = cred.user.uid;
-await ownerSet(`admins/${adminUid}`, true);
 
 const ROOM = 'TEST01';
 const now = Date.now();
@@ -40,13 +39,22 @@ await expectOk(set(ref(A.db, `rooms/${ROOM}`), {
   state: { status: 'lobby', stage: 1, durationMs: 300000 },
   content: { items: [{ b: 'I ', a: ' home', w: 'go' }] },
 }), 'المشرف ينشئ غرفة');
-await expectOk(set(ref(A.db, 'contentSets/s1'), { name: 'درس 1', rows: [{ s: 'I go', w: 'go' }] }), 'المشرف يحفظ مجموعة محتوى');
+await expectOk(set(ref(A.db, `contentSets/${adminUid}/s1`), { name: 'درس 1', rows: [{ s: 'I go', w: 'go' }] }), 'المشرف يحفظ مجموعة محتوى');
+
+console.log('\n— معلم ثانٍ');
+const B = client();
+const credB = await createUserWithEmailAndPassword(B.auth, `b${Date.now()}@test.com`, 'secret123');
+await expectOk(set(ref(B.db, `contentSets/${credB.user.uid}/s1`), { name: 'درسي', rows: [{ s: 'I go', w: 'go' }] }), 'معلم جديد يحفظ مجموعته بدون إضافة يدوية');
+await expectDenied(get(ref(B.db, `contentSets/${adminUid}`)), 'لا يقرأ مجموعات معلم آخر');
+await expectDenied(set(ref(B.db, `rooms/${ROOM}/state/status`), 'ended'), 'لا يعدّل غرفة معلم آخر');
+await expectOk(set(ref(B.db, `rooms/ROOMB1`), { meta: { owner: credB.user.uid, createdAt: serverTimestamp() } }), 'ينشئ غرفته الخاصة');
 
 console.log('\n— طالب بدون رمز');
 const S1 = client(); const u1 = (await signInAnonymously(S1.auth)).user.uid;
 await expectDenied(get(ref(S1.db, `rooms/${ROOM}/state`)), 'لا يقرأ حالة اللعبة بدون دخول');
 await expectDenied(get(ref(S1.db, `rooms/${ROOM}/secret`)), 'لا يقرأ الرمز السري');
-await expectDenied(get(ref(S1.db, `contentSets`)), 'لا يقرأ مجموعات المحتوى');
+await expectDenied(get(ref(S1.db, `contentSets/${adminUid}`)), 'لا يقرأ مجموعات المحتوى');
+await expectDenied(set(ref(S1.db, `contentSets/${u1}/x`), { name: 'x', rows: [] }), 'الطالب المجهول لا يكتب مجموعات');
 await expectDenied(set(ref(S1.db, `rooms/${ROOM}/access/${u1}`), { t: 'wrongtoken123', at: serverTimestamp() }), 'رمز خاطئ يُرفض');
 await expectOk(set(ref(S1.db, `rooms/${ROOM}/access/${u1}`), { t: 'tokenAAAA1111', at: serverTimestamp() }), 'الرمز الحالي يُقبل');
 await expectOk(get(ref(S1.db, `rooms/${ROOM}/state`)), 'بعد الدخول يقرأ الحالة');

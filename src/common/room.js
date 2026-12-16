@@ -1,8 +1,11 @@
 // مسارات قاعدة البيانات (Realtime Database) في مكان واحد
+// كل معلم له مجموعات جمل خاصة به تحت contentSets/<uid>
+let setsOwner = '';
+export function setSetsOwner(uid) { setsOwner = uid; }
 export const P = {
   admin: (uid) => `admins/${uid}`,
-  sets: () => 'contentSets',
-  set: (id) => `contentSets/${id}`,
+  sets: () => `contentSets/${setsOwner}`,
+  set: (id) => `contentSets/${setsOwner}/${id}`,
   room: (r) => `rooms/${r}`,
   secret: (r) => `rooms/${r}/secret`,
   state: (r) => `rooms/${r}/state`,

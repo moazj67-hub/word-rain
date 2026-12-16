@@ -1,10 +1,9 @@
 // ===============================================================
 // صفحة المشرف: تسجيل الدخول + التبويبات + فحص التحديثات
 // ===============================================================
-import { auth, db, onConnection, configMissing } from '../firebase.js';
-import { signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'firebase/auth';
-import { ref, get } from 'firebase/database';
-import { P } from '../common/room.js';
+import { auth, onConnection, configMissing } from '../firebase.js';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'firebase/auth';
+import { setSetsOwner } from '../common/room.js';
 import { $, $$ } from '../common/util.js';
 import { bindMuteButton, unlockAudio } from '../common/audio.js';
 import { initRound } from './round.js';
@@ -44,14 +43,8 @@ if (configMissing) {
 
 let started = false;
 async function checkAdmin(user) {
-  view('v-loading');
-  let isAdmin = false;
-  try { isAdmin = (await get(ref(db, P.admin(user.uid)))).val() === true; } catch { isAdmin = false; }
-  if (!isAdmin) {
-    $('#myUid').textContent = user.uid;
-    view('v-notadmin');
-    return;
-  }
+  // أي معلم يسجّل بالبريد وكلمة السر يصبح مشرفًا على غرفه ومجموعاته فقط
+  setSetsOwner(user.uid);
   $('#tabs').classList.remove('hidden');
   view(activeTab === 'round' ? 'v-round' : 'v-content');
   if (!started) {
@@ -74,6 +67,22 @@ $('#loginForm').addEventListener('submit', async (e) => {
           : code.includes('network') ? 'تحقق من اتصال الإنترنت' : 'تعذّر الدخول: ' + code;
   }
 });
+$('#signupBtn').addEventListener('click', async () => {
+  $('#loginErr').textContent = '';
+  const email = $('#email').value.trim();
+  const pass = $('#password').value;
+  if (!email || pass.length < 6) { $('#loginErr').textContent = 'اكتب بريدك وكلمة سر من 6 أحرف على الأقل'; return; }
+  try {
+    await createUserWithEmailAndPassword(auth, email, pass);
+  } catch (err) {
+    const code = err?.code || '';
+    $('#loginErr').textContent =
+      code.includes('email-already-in-use') ? 'هذا البريد مسجّل — اضغط "دخول"'
+        : code.includes('weak-password') ? 'كلمة السر ضعيفة — 6 أحرف على الأقل'
+          : code.includes('invalid-email') ? 'البريد غير صحيح'
+            : code.includes('network') ? 'تحقق من اتصال الإنترنت' : 'تعذّر إنشاء الحساب: ' + code;
+  }
+});
 $('#forgotBtn').addEventListener('click', async () => {
   const email = $('#email').value.trim();
   if (!email) { $('#loginErr').textContent = 'اكتب بريدك أولًا ثم اضغط "نسيت كلمة السر"'; return; }
@@ -81,8 +90,6 @@ $('#forgotBtn').addEventListener('click', async () => {
   catch { $('#loginErr').textContent = 'تعذّر الإرسال — تحقق من البريد'; }
 });
 $('#logoutBtn').addEventListener('click', () => signOut(auth));
-$('#copyUid').addEventListener('click', () => navigator.clipboard?.writeText($('#myUid').textContent));
-$('#recheckAdmin').addEventListener('click', () => auth.currentUser && checkAdmin(auth.currentUser));
 
 // ---------- حالة الاتصال ----------
 let wasConnected = false;
