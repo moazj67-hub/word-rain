@@ -1,6 +1,8 @@
 // ===============================================================
 // شخصيات كرتونية أصلية بسيطة (أفاتار) — 12 شخصية
 // ===============================================================
+import { t } from './i18n.js';
+import { esc } from './util.js';
 import { c, e, p, r } from './svg-kit.js';
 
 const eyes = (y = 52, dx = 11, col = '#3b2d4f') =>
@@ -29,7 +31,7 @@ export const avatarName = (i) => AV[i]?.name ?? '';
 /** رسم الأفاتار كـ SVG */
 export function renderAvatar(i, cls = '') {
   const a = AV[((i % AV.length) + AV.length) % AV.length];
-  return `<svg class="avatar ${cls}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${a.name}">` +
+  return `<svg class="avatar ${cls}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(t(a.name))}">` +
     `<circle cx="50" cy="50" r="50" fill="${a.bg}"/>` +
     `<g stroke="#3b2d4f" stroke-opacity=".25" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${a.svg}</g></svg>`;
 }

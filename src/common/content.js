@@ -140,7 +140,7 @@ export function previewText(a) {
 // مجموعة تجريبية جاهزة (24 جملة) — مرتبة تقريبًا من الأقصر للأطول
 // ---------------------------------------------------------------
 export const SAMPLE_SET = {
-  name: 'مجموعة تجريبية — كلمات يومية',
+  name: t('مجموعة تجريبية — كلمات يومية'),
   rows: [
     { s: 'I go to school every day.', w: 'go' },
     { s: 'She drinks milk in the morning.', w: 'drinks' },

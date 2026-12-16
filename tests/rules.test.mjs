@@ -93,11 +93,13 @@ await expectOk(update(ref(A.db, `rooms/${ROOM}/state`), { status: 'ended', ended
 await expectOk(update(ref(S1.db, `rooms/${ROOM}/players/${u1}`), { score: 50, ts: serverTimestamp() }), 'إرسال آخر النقاط خلال المهلة');
 
 console.log('\n— مشرف آخر');
-const B = client();
-await createUserWithEmailAndPassword(B.auth, `x${Date.now()}@test.com`, 'secret123');
-await expectDenied(get(ref(B.db, `rooms/${ROOM}`)), 'حساب غير مشرف لا يقرأ الغرفة');
-await expectDenied(set(ref(B.db, `rooms/${ROOM}/state/status`), 'lobby'), 'حساب غير مشرف لا يتحكم');
+const C = client();
+await createUserWithEmailAndPassword(C.auth, `x${Date.now()}@test.com`, 'secret123');
+await expectDenied(get(ref(C.db, `rooms/${ROOM}`)), 'معلم آخر لا يقرأ غرفة غيره');
+await expectDenied(set(ref(C.db, `rooms/${ROOM}/state/status`), 'lobby'), 'معلم آخر لا يتحكم بغرفة غيره');
+await expectDenied(remove(ref(C.db, `rooms/${ROOM}`)), 'معلم آخر لا يحذف غرفة غيره');
+await expectDenied(set(ref(C.db, `rooms/ZZZ999`), { meta: { owner: adminUid } }), 'لا ينشئ غرفة باسم معلم آخر');
 
 console.log(`\nالنتيجة: ${pass} نجح، ${fail} فشل`);
-for (const c of [A, S1, S2, S3, B]) await deleteApp(c.app);
+for (const c of [A, S1, S2, S3, B, C]) await deleteApp(c.app);
 process.exit(fail ? 1 : 0);

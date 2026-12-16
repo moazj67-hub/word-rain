@@ -1,6 +1,8 @@
 // ===============================================================
 // مكتبة الصور الخمس والعشرين + دالة الرسم بحسب عدد القطع المكشوفة
 // ===============================================================
+import { t } from './i18n.js';
+import { esc } from './util.js';
 import { PICTURES_A } from './pictures-a.js';
 import { PICTURES_B } from './pictures-b.js';
 import { BASE_STYLE } from './svg-kit.js';
@@ -31,7 +33,7 @@ export function renderPicture(id, revealed = PIECES, opt = {}) {
       body += `<g class="pc ghost" filter="url(#${fid})" opacity=".14">${layer}</g>`;
     }
   });
-  return `<svg class="pic ${opt.cls || ''}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${pic.name}">` +
+  return `<svg class="pic ${opt.cls || ''}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(t(pic.name))}">` +
     `<defs><filter id="${fid}"><feColorMatrix type="saturate" values="0"/></filter>` +
     `<clipPath id="${fid}c"><rect width="200" height="200" rx="18"/></clipPath></defs>` +
     `<rect width="200" height="200" rx="18" fill="#f4f1fb"/>` +
