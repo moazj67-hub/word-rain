@@ -21,7 +21,7 @@ jobs:
   rules:
     runs-on: ubuntu-latest
     env:
-      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT_WORD_RAIN_A7AB6 }}
     steps:
       - name: Check the secret
         run: |
