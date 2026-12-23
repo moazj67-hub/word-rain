@@ -1,0 +1,45 @@
+# نشر قواعد الأمان (database.rules.json) على Firebase تلقائيًا
+# يعمل عند كل رفع يغيّر ملف القواعد، أو يدويًا من تبويب Actions.
+# يحتاج سرًّا في GitHub باسم FIREBASE_SERVICE_ACCOUNT (مفتاح حساب الخدمة بصيغة JSON).
+# المفتاح لا يُكتب في الكود أبدًا: يُقرأ من أسرار GitHub ويُحذف بعد النشر.
+name: Deploy Firebase rules
+
+on:
+  push:
+    branches: [main]
+    paths: [database.rules.json, firebase.json, .github/workflows/rules.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-rules
+  cancel-in-progress: false
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    env:
+      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - name: Check the secret
+        run: |
+          if [ -z "$SA" ]; then
+            echo "::error::Missing secret FIREBASE_SERVICE_ACCOUNT — see README (نشر القواعد تلقائيًا)"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Deploy rules
+        run: |
+          KEY="$RUNNER_TEMP/sa.json"
+          printf '%s' "$SA" > "$KEY"
+          export GOOGLE_APPLICATION_CREDENTIALS="$KEY"
+          PROJECT=$(node -e "const s=require('fs').readFileSync('src/firebase-config.js','utf8');console.log(s.match(/projectId:\s*'([^']+)'/)[1])")
+          npx firebase deploy --only database --project "$PROJECT" --non-interactive
+          rm -f "$KEY"
