@@ -76,13 +76,10 @@
 @keyframes shine { 50% { opacity: .35; } }
 .sky-night .drop span { color: #1c2350; }
 .drop.dragging { cursor: grabbing; z-index: 20; scale: 1.12; box-shadow: 0 14px 30px rgba(40, 60, 140, .35); transition: scale .1s; }
-.drop.golden {
-  background: radial-gradient(ellipse at 32% 26%, #fffbe0 0 14%, #ffe680 30%, #ffc41f 75%, #f0a500 100%);
-  border-color: #fff3b0; box-shadow: 0 0 22px 6px rgba(255, 205, 50, .75), inset -4px -6px 12px rgba(220, 140, 0, .4);
-  animation: glow 1s infinite alternate;
-}
-.drop.golden span { color: #6b3d00; }
-@keyframes glow { to { box-shadow: 0 0 34px 12px rgba(255, 215, 60, .9), inset -4px -6px 12px rgba(220, 140, 0, .4); } }
+/* المكافأة الذهبية: الفراغ يلمع بعد 5 إجابات صحيحة متتالية (لا علاقة له بالكلمات النازلة) */
+.blank.gold-armed { border-style: solid; border-color: #ffc41f; background: linear-gradient(135deg, #fff6c7, #ffe680);
+  box-shadow: 0 0 16px 4px rgba(255, 205, 50, .7); animation: glow 1s infinite alternate; }
+@keyframes glow { to { box-shadow: 0 0 26px 9px rgba(255, 215, 60, .9); } }
 .drop.fade { transition: opacity .4s; opacity: 0; }
 .drop.splash { transition: opacity .4s, scale .4s; opacity: 0; scale: 1.5 .3; }
 .drop.burst { transition: opacity .35s, scale .35s; opacity: 0; scale: 1.6; filter: hue-rotate(-60deg) saturate(3); }
@@ -133,7 +130,7 @@
 /* وضع الأداء المنخفض: نلغي المؤثرات الثقيلة */
 .lowfx .drop { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
 .lowfx .drop::after, .lowfx .cloud, .lowfx .sky-stars i { animation: none; }
-.lowfx .drop.golden { animation: none; box-shadow: 0 0 0 4px #ffd23f; }
+.lowfx .blank.gold-armed { animation: none; box-shadow: 0 0 0 4px #ffd23f; }
 .lowfx .cloud { display: none; }
 
 @media (min-width: 900px) {

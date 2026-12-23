@@ -22,9 +22,11 @@ export const STAGES = [
 ];
 export const MAX_STAGE = STAGES.length - 1;
 
-const GOLD_CHANCE = 0.13;     // احتمال أن تنزل الكلمة الصحيحة ذهبية
-const GOLD_BONUS = 25;        // بونص الكلمة الذهبية
-const SLOW_MS = 5000;         // مدة إبطاء المطر بعد الكلمة الذهبية
+// المكافأة الذهبية: لا تنزل أي كلمة ذهبية (كانت تكشف الجواب).
+// بدلًا من ذلك: كل 5 إجابات صحيحة متتالية يلمع الفراغ ذهبيًا،
+// والإجابة الصحيحة التالية نقاطها مضاعفة ويبطؤ المطر.
+const STREAK_FOR_GOLD = 5;    // عدد الإجابات المتتالية لتفعيل المكافأة
+const SLOW_MS = 5000;         // مدة إبطاء المطر بعد المكافأة الذهبية
 const MISTAKES_PER_HIDE = 3;  // كل 3 أغلاط تختفي قطعة
 const FALLBACK_WORDS = ['happy', 'blue', 'quickly', 'table', 'went', 'small', 'never', 'green', 'apple', 'under', 'friend', 'jump'];
 
@@ -194,7 +196,7 @@ export class WordRainGame {
     this.el.before.textContent = this.current.b;
     this.el.after.textContent = this.current.a;
     this.el.blankText.textContent = '';
-    this.el.blank.className = 'blank';
+    this.el.blank.className = this._goldArmed() ? 'blank gold-armed' : 'blank';
     this.el.blank.style.minWidth = `${Math.max(3.2, this.current.w.length * 0.62 + 1.2)}em`;
     this.el.sentence.classList.remove('fill');
     void this.el.sentence.offsetWidth;
@@ -251,15 +253,14 @@ export class WordRainGame {
       word = opts[Math.floor(Math.random() * opts.length)];
       this.sinceCorrect++;
     }
-    const golden = correct && t > this.slowUntil && Math.random() < GOLD_CHANCE;
-    this._spawn(word, correct, golden);
+    this._spawn(word, correct);
     const slow = t < this.slowUntil ? 1.8 : 1;
     this.nextSpawn = t + (cfg.gap * slow) / Math.sqrt(this.speedMul) * (0.8 + Math.random() * 0.4);
   }
 
-  _spawn(word, correct, golden) {
+  _spawn(word, correct) {
     const el = document.createElement('div');
-    el.className = `drop${golden ? ' golden' : ''}`;
+    el.className = 'drop';
     el.setAttribute('dir', 'ltr');
     el.innerHTML = `<span>${esc(word)}</span>`;
     this.el.rain.appendChild(el);
@@ -271,7 +272,7 @@ export class WordRainGame {
       const clash = this.drops.some((d) => !d.dead && d.y < h * 2.2 && Math.abs(d.x - x) < (d.w + w) / 2 + 6);
       if (!clash) break;
     }
-    const d = { el, word, correct, golden, x, y: -h - 4, w, h, dragging: false, dead: false, wob: Math.random() * 6.28 };
+    const d = { el, word, correct, x, y: -h - 4, w, h, dragging: false, dead: false, wob: Math.random() * 6.28 };
     this._place(d);
     this._bindDrag(d);
     this.drops.push(d);
@@ -361,32 +362,44 @@ export class WordRainGame {
   }
 
   // ---------------- النتائج ----------------
+  /** المكافأة الذهبية جاهزة؟ (بعد كل 5 إجابات صحيحة متتالية، للإجابة التالية فقط) */
+  _goldArmed() {
+    const k = this.state.streak;
+    return k > 0 && k % STREAK_FOR_GOLD === 0;
+  }
+
   _points(golden) {
     const s = this.state;
-    return 10 + (s.stage - 1) * 5 + Math.min(s.streak, 5) * 2 + (golden ? GOLD_BONUS : 0);
+    const base = 10 + (s.stage - 1) * 5 + Math.min(s.streak, 5) * 2;
+    return golden ? base * 2 : base;
   }
 
   _success(d) {
     const s = this.state;
     this.busy = true;
+    const golden = this._goldArmed(); // تُحسب قبل زيادة السلسلة
     s.streak++;
-    const pts = this._points(d.golden);
+    const pts = this._points(golden);
     s.score += pts;
     s.correct++;
     this.speedMul = Math.min(1.7, this.speedMul * 1.045); // المطر يصبح أسرع تدريجيًا
     setMusicTempo(124 + (s.stage - 1) * 6 + (this.speedMul - 1) * 30);
     this.el.blankText.textContent = this.current.w;
     this.el.blank.classList.add('filled');
-    if (d.golden) this.el.blank.classList.add('gold');
+    this.el.blank.classList.remove('gold-armed');
+    if (golden) this.el.blank.classList.add('gold');
     this.el.sentence.classList.add('fill');
-    this._floatText(`+${pts}`, d.golden ? 'gold' : 'good');
+    this._floatText(`+${pts}`, golden ? 'gold' : 'good');
     d.dead = true; d.gone = true; d.el.remove();
-    if (d.golden) {
+    if (golden) {
       this.slowUntil = performance.now() + SLOW_MS;
       sfx.golden();
       confetti({ count: 50, x: 0.5, y: 0.75, spread: 0.6 });
-      this._toast(t('✨ كلمة ذهبية! بونص + إبطاء المطر'));
-    } else sfx.correct();
+      this._toast(t('✨ مكافأة ذهبية! نقاط مضاعفة + إبطاء المطر'));
+    } else {
+      sfx.correct();
+      if (this._goldArmed()) this._toast(t('🔥 {n} إجابات صحيحة متتالية! الإجابة التالية نقاطها مضاعفة', { n: s.streak }));
+    }
 
     // كشف قطعة من الصورة
     let completedNow = false;
@@ -396,7 +409,7 @@ export class WordRainGame {
       completedNow = s.revealed >= PIECES;
     }
     this._renderHud();
-    this._emit('correct', { word: this.current.w, golden: d.golden, points: pts });
+    this._emit('correct', { word: this.current.w, golden, points: pts });
 
     // تنظيف المطر الحالي ثم الجملة التالية
     for (const o of this.drops) if (!o.dead) this._vanish(o, 'fade');
@@ -424,6 +437,7 @@ export class WordRainGame {
     const s = this.state;
     s.wrong++;
     s.streak = 0;
+    this.el.blank.classList.remove('gold-armed'); // الخطأ يُلغي المكافأة الذهبية
     s.mistakeCount++;
     const k = wordKey(this.current.w);
     s.misses[k] = (s.misses[k] || 0) + 1;

@@ -178,3 +178,12 @@ body.live .race-grid[data-n="xl"] { grid-template-columns: repeat(auto-fill, min
 .google-btn:active { box-shadow: 0 1px 0 #dadce0; }
 .or-sep { display: flex; align-items: center; gap: 10px; opacity: .7; font-size: .9em; }
 .or-sep::before, .or-sep::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: .35; }
+
+/* المجموعات الجاهزة لكل المعلمين (للقراءة فقط) */
+.set-list li.set-group { cursor: default; font-size: 13px; color: var(--ink-soft); padding: 12px 12px 2px; background: none; border-top: 2px dashed #ece6ff; margin-top: 4px; }
+.set-list li.builtin span { color: #3d5bd9; }
+.readonly-note { background: #eaf1ff; border-color: #c9dbff; }
+.editor.readonly .handle { visibility: hidden; }
+.editor.readonly .del { display: none; }
+.editor.readonly .field:disabled { background: #fafaff; color: var(--ink); opacity: 1; }
+.editor.readonly .ed-help { display: none; }

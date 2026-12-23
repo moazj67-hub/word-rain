@@ -10,6 +10,7 @@ import { ref, onValue, set, remove, push, serverTimestamp } from 'firebase/datab
 import { P, MIN_SENTENCES } from '../common/room.js';
 import { $, esc } from '../common/util.js';
 import { analyzeRow, previewText, compileItems, SAMPLE_SET, normWord } from '../common/content.js';
+import { BUILTIN_SETS, isBuiltin } from '../common/builtin-sets.js';
 
 let sets = {};          // كل المجموعات من Firebase
 let curId = null;       // المجموعة المفتوحة
@@ -19,6 +20,14 @@ let draftTimer = 0;
 let sampleChecked = false;
 
 const draftKey = (id) => `wr_draft_${id}`;
+/** كل المجموعات: الخاصة بالمعلم (Firebase) + الجاهزة المدمجة (للقراءة فقط) */
+const all = () => ({ ...BUILTIN_SETS, ...sets });
+/** الترتيب: مجموعات المعلم (الأحدث أولًا) ثم المجموعات الجاهزة */
+export function sortedIds() {
+  const mine = Object.keys(sets).sort((a, b) => (sets[b].updatedAt || 0) - (sets[a].updatedAt || 0));
+  const ready = Object.keys(BUILTIN_SETS).sort((a, b) => BUILTIN_SETS[a].order - BUILTIN_SETS[b].order);
+  return [...mine, ...ready];
+}
 
 export function initEditor() {
   onValue(ref(db, P.sets()), (snap) => {
@@ -28,8 +37,8 @@ export function initEditor() {
       sampleChecked = true;
       if (!Object.keys(sets).length) { addSample(); return; }
     }
-    if (!curId || !sets[curId]) {
-      const first = Object.keys(sets).sort((a, b) => (sets[b].updatedAt || 0) - (sets[a].updatedAt || 0))[0];
+    if (!curId || !all()[curId]) {
+      const first = sortedIds()[0];
       if (first) open(first);
     }
     renderList();
@@ -52,7 +61,7 @@ export function initEditor() {
     open(id);
   });
   $('#delSetBtn').addEventListener('click', async () => {
-    if (!curId || !confirm(t('حذف المجموعة "{name}" نهائيًا؟', { name }))) return;
+    if (!curId || isBuiltin(curId) || !confirm(t('حذف المجموعة "{name}" نهائيًا؟', { name }))) return;
     const id = curId; curId = null;
     localStorage.removeItem(draftKey(id));
     await remove(ref(db, P.set(id)));
@@ -82,12 +91,16 @@ function cleanRows(rs) {
 
 // ---------------- قائمة المجموعات ----------------
 function renderList() {
-  const ids = Object.keys(sets).sort((a, b) => (sets[b].updatedAt || 0) - (sets[a].updatedAt || 0));
-  $('#setList').innerHTML = ids.map((id) => {
-    const s = sets[id];
+  const A = all();
+  const item = (id) => {
+    const s = A[id];
     const n = s.count ?? compileItems(toArr(s.rows)).length;
-    return `<li class="${id === curId ? 'active' : ''}" data-id="${id}"><span>${esc(s.name)}</span><small>${t('{n} جملة', { n })}</small></li>`;
-  }).join('') || `<li class="muted">${t('لا توجد مجموعات')}</li>`;
+    return `<li class="${id === curId ? 'active' : ''}${s.builtin ? ' builtin' : ''}" data-id="${id}"><span>${s.builtin ? '📘 ' : ''}${esc(s.name)}</span><small>${t('{n} جملة', { n })}</small></li>`;
+  };
+  const ids = sortedIds();
+  const mine = ids.filter((id) => !isBuiltin(id)), ready = ids.filter(isBuiltin);
+  $('#setList').innerHTML = (mine.map(item).join('') || `<li class="muted">${t('لا توجد مجموعات')}</li>`) +
+    (ready.length ? `<li class="set-group">${t('📘 مجموعات جاهزة لكل المعلمين')}</li>` + ready.map(item).join('') : '');
   $('#setList').querySelectorAll('li[data-id]').forEach((li) => li.addEventListener('click', () => open(li.dataset.id)));
 }
 
@@ -96,6 +109,7 @@ const toArr = (v) => (Array.isArray(v) ? v.filter(Boolean) : v ? Object.values(v
 // ---------------- فتح مجموعة ----------------
 function open(id) {
   curId = id;
+  if (isBuiltin(id)) { loadFromSaved(id); return; }
   const draft = JSON.parse(localStorage.getItem(draftKey(id)) || 'null');
   const saved = sets[id];
   const differs = draft && saved &&
@@ -112,7 +126,7 @@ function open(id) {
 }
 
 function loadFromSaved(id) {
-  const s = sets[id];
+  const s = all()[id];
   rows = toArr(s?.rows).map((r) => ({ ...r }));
   if (!rows.length) rows = [{ s: '', w: '' }];
   name = s?.name || '';
@@ -125,6 +139,13 @@ function paint() {
   $('#setName').value = name;
   renderRows();
   renderList();
+  // المجموعات الجاهزة للقراءة فقط: للتعديل يضغط المعلم «نسخ المجموعة»
+  const ro = isBuiltin(curId);
+  $('#editor').classList.toggle('readonly', ro);
+  $('#readonlyNote').classList.toggle('hidden', !ro);
+  $('#setName').disabled = ro;
+  for (const b of ['#saveSetBtn', '#delSetBtn', '#addRowBtn']) $(b).classList.toggle('hidden', ro);
+  if (ro) $('#rows').querySelectorAll('input,button').forEach((e) => { e.disabled = true; });
 }
 
 // ---------------- الصفوف ----------------
@@ -290,6 +311,7 @@ function bindReorder(el) {
 
 // ---------------- الحفظ ----------------
 function touched() {
+  if (isBuiltin(curId)) return;
   setSaveState('dirty');
   clearTimeout(draftTimer);
   draftTimer = setTimeout(() => {
@@ -305,7 +327,7 @@ function setSaveState(st) {
 }
 
 async function save() {
-  if (!curId) return;
+  if (!curId || isBuiltin(curId)) return;
   const box = $('#rows');
   let firstBad = -1;
   rows.forEach((r, i) => {
@@ -334,7 +356,7 @@ async function save() {
 
 /** جلب عناصر مجموعة جاهزة للعب (للجولة) */
 export function getSetItems(id) {
-  return compileItems(toArr(sets[id]?.rows));
+  return compileItems(toArr(all()[id]?.rows));
 }
-export function getSets() { return sets; }
+export function getSets() { return all(); }
 export { previewText };

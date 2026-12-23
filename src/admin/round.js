@@ -11,7 +11,7 @@ import { renderAvatar } from '../common/avatars.js';
 import { renderPicture, PICTURE_COUNT, PIECES } from '../common/pictures.js';
 import { sfx, unlockAudio } from '../common/audio.js';
 import { confetti, confettiRain } from '../common/confetti.js';
-import { getSetItems, getSets } from './editor.js';
+import { getSetItems, getSets, sortedIds } from './editor.js';
 import { makeDemoPlayers, stepDemo } from './demo.js';
 
 let user = null;
@@ -35,7 +35,7 @@ export function initRound(u) {
   user = u;
   document.addEventListener('wr:sets', fillSetSelect);
   fillSetSelect();
-  $('#setSelect').addEventListener('change', setInfo);
+  $('#setSelect').addEventListener('change', (e) => { e.target.dataset.picked = '1'; setInfo(); });
   $('#createRoomBtn').addEventListener('click', createRoom);
   $('#startBtn').addEventListener('click', startRound);
   $('#pauseBtn').addEventListener('click', pauseRound);
@@ -60,8 +60,9 @@ export function initRound(u) {
 function fillSetSelect() {
   const sets = getSets();
   const sel = $('#setSelect');
-  const prev = sel.value || localStorage.getItem('wr_last_set');
-  const ids = Object.keys(sets).sort((a, b) => (sets[b].updatedAt || 0) - (sets[a].updatedAt || 0));
+  // نحترم اختيار المعلم اليدوي فقط؛ وإلا آخر مجموعة استعملها، وإلا أول مجموعة من مجموعاته
+  const prev = sel.dataset.picked ? sel.value : localStorage.getItem('wr_last_set');
+  const ids = sortedIds();
   sel.innerHTML = ids.map((id) => `<option value="${id}">${t('{name} — {n} جملة', { name: esc(sets[id].name), n: getSetItems(id).length })}</option>`).join('') ||
     `<option value="">${t('لا توجد مجموعات — أضفها من تبويب المحتوى')}</option>`;
   if (prev && sets[prev]) sel.value = prev;
