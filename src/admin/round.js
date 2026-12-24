@@ -25,6 +25,9 @@ let demoOn = false;
 let roomContent = null;
 let unsubs = [];
 let rotateIv = 0, rotateAt = 0, tickIv = 0, demoIv = 0;
+// رابط الدخول المنسوخ (للطلاب بدون كاميرا): رمز ثابت لمدة محدودة يشترك فيه الباركود والرابط
+const SHARE_MS = 5 * 60 * 1000;
+let shareTok = null, shareUntil = 0, shareJustEnded = false;
 let pendingPics = new Set();
 let ending = false;
 const cards = new Map(); // بطاقات السباق حسب اللاعب
@@ -43,6 +46,9 @@ export function initRound(u) {
   $('#endBtn').addEventListener('click', () => { if (confirm(t('إنهاء الجولة الآن؟'))) endRound(); });
   $('#cancelRoomBtn').addEventListener('click', cancelRoom);
   $('#newRoundBtn').addEventListener('click', newRound);
+  $('#copyLinkBtn').addEventListener('click', copyJoinLink);
+  $('#stopShareBtn').addEventListener('click', () => endShare(true));
+  $('#shareInput').addEventListener('focus', (e) => e.target.select());
   $('#demoBtn').addEventListener('click', toggleDemo);
 
   // استعادة الغرفة بعد تحديث الصفحة
@@ -131,6 +137,7 @@ function detach() {
   unsubs = [];
   clearInterval(rotateIv); clearInterval(tickIv); clearInterval(demoIv);
   rotateIv = tickIv = demoIv = 0;
+  if (shareTok) endShare(false);
 }
 
 function onState(st) {
@@ -160,12 +167,23 @@ function startRotation() {
 function stopRotation() {
   clearInterval(rotateIv);
   rotateIv = 0;
+  if (shareTok) endShare(false); // بعد «ابدأ» يتوقف الرابط مع الباركود
 }
 async function rotateToken() {
   if (!roomId) return;
-  const snap = await get(ref(db, P.secret(roomId))).catch(() => null);
-  const prev = snap?.val()?.cur || randomToken();
-  const cur = randomToken();
+  const sharing = shareTok && Date.now() < shareUntil;
+  if (shareTok && !sharing) endShare(false, true);
+  let cur, prev;
+  if (sharing) {
+    // أثناء فعالية رابط النسخ: الباركود والرابط بنفس الرمز (لا يتجدد)، ونمدّد صلاحيته فقط
+    cur = prev = shareTok;
+  } else {
+    const snap = await get(ref(db, P.secret(roomId))).catch(() => null);
+    // بعد انتهاء الرابط مباشرة لا نُبقي رمزه صالحًا كرمز سابق
+    prev = shareJustEnded ? randomToken() : (snap?.val()?.cur || randomToken());
+    shareJustEnded = false;
+    cur = randomToken();
+  }
   try {
     await set(ref(db, P.secret(roomId)), { cur, prev, exp: serverNow() + TOKEN_VALID_MS });
   } catch { return; }
@@ -174,6 +192,33 @@ async function rotateToken() {
   const svg = await QRCode.toString(link, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#2f2545', light: '#ffffff' } });
   $('#qr').innerHTML = svg;
   $('#qr').dataset.link = link; // للاختبار الآلي
+  if (sharing) $('#shareInput').value = link;
+}
+
+// ---------------- رابط الدخول المنسوخ ----------------
+async function copyJoinLink() {
+  if (!roomId || state?.status !== 'lobby') return;
+  shareTok = randomToken();
+  shareUntil = Date.now() + SHARE_MS;
+  shareJustEnded = false;
+  await rotateToken();
+  const link = $('#qr').dataset.link;
+  $('#shareInput').value = link;
+  $('#shareBox').classList.remove('hidden');
+  $('#rotateLine').classList.add('hidden');
+  let copied = false;
+  try { await navigator.clipboard.writeText(link); copied = true; } catch { /* نعرض الرابط للنسخ اليدوي */ }
+  if (!copied) { $('#shareInput').focus(); $('#shareInput').select(); try { copied = document.execCommand('copy'); } catch { /* لا شيء */ } }
+  $('#copyLinkBtn').textContent = copied ? t('✅ تم نسخ الرابط — أرسله للطلاب') : t('📋 انسخ الرابط من الخانة');
+  setTimeout(() => { if (shareTok) $('#copyLinkBtn').textContent = t('📋 نسخ رابط جديد'); }, 2500);
+}
+/** إيقاف الرابط: now=true يجعل الرابط القديم يتوقف فورًا */
+function endShare(now, fromRotate = false) {
+  shareTok = null; shareUntil = 0; shareJustEnded = true;
+  $('#shareBox').classList.add('hidden');
+  $('#rotateLine').classList.remove('hidden');
+  $('#copyLinkBtn').textContent = t('📋 نسخ رابط الدخول');
+  if (now && !fromRotate && rotateIv) { clearInterval(rotateIv); rotateIv = 0; startRotation(); }
 }
 
 // ---------------- توزيع الصور (بدون تكرار حتى تُستعمل كل الصور) ----------------
@@ -260,6 +305,11 @@ function tick() {
     const remain = Math.max(0, TOKEN_ROTATE_MS - (Date.now() - rotateAt));
     $('#rotateSec').textContent = Math.ceil(remain / 1000);
     $('#rotateRing').style.strokeDashoffset = String(94.2 * (1 - remain / TOKEN_ROTATE_MS));
+  }
+  if (shareTok) {
+    const left2 = shareUntil - Date.now();
+    if (left2 <= 0) { endShare(false); if (rotateIv) { clearInterval(rotateIv); rotateIv = 0; startRotation(); } }
+    else $('#shareLeft').textContent = t('⏱️ الرابط يعمل لمدة {t}', { t: fmtTime(left2) });
   }
 }
 

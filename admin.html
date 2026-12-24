@@ -102,8 +102,17 @@
             <div class="join-title">📱 صوّر الباركود للدخول</div>
             <div class="qr" id="qr"></div>
             <div class="room-code">الغرفة: <b id="roomCode" dir="ltr"></b></div>
-            <div class="rotate"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="track"/><circle cx="18" cy="18" r="15" class="prog" id="rotateRing"/></svg>
+            <div class="rotate" id="rotateLine"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="track"/><circle cx="18" cy="18" r="15" class="prog" id="rotateRing"/></svg>
               <span>يتجدد الباركود بعد <b id="rotateSec">30</b> ث</span></div>
+            <!-- رابط الدخول للطلاب بدون كاميرا -->
+            <div class="share-link">
+              <button class="btn small ghost" id="copyLinkBtn" type="button">📋 نسخ رابط الدخول</button>
+              <div class="share-box hidden" id="shareBox">
+                <input class="field" id="shareInput" readonly dir="ltr">
+                <div class="share-info"><span id="shareLeft"></span> <button class="linkish" id="stopShareBtn" type="button">إيقاف الرابط</button></div>
+                <div class="share-note">أثناء فعالية الرابط يبقى الباركود ثابتًا ويعمل أيضًا.</div>
+              </div>
+            </div>
             <div class="join-count">👥 <b id="joinCount">0</b> طالب</div>
           </div>
           <div class="closed-panel card hidden" id="closedPanel">🔒 الدخول مغلق</div>

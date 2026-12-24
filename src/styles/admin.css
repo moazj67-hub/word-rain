@@ -187,3 +187,10 @@ body.live .race-grid[data-n="xl"] { grid-template-columns: repeat(auto-fill, min
 .editor.readonly .del { display: none; }
 .editor.readonly .field:disabled { background: #fafaff; color: var(--ink); opacity: 1; }
 .editor.readonly .ed-help { display: none; }
+
+/* رابط الدخول المنسوخ */
+.share-link { margin-top: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.share-box { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.share-box .field { font-size: 14px; padding: 8px 10px; text-align: left; }
+.share-info { display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: var(--ink-soft); font-size: 14px; }
+.share-note { font-size: 12px; color: var(--ink-soft); }

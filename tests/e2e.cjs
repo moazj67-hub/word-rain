@@ -39,6 +39,7 @@ const dbGet = async (p) => (await fetch(`${DB}/${p}.json?ns=${NS}`, { headers: {
   await admin.waitForSelector('#v-round:not(.hidden)');
   await admin.waitForFunction(() => document.querySelector('#setSelect option')?.value);
   ok(true, 'تسجيل الدخول + إنشاء المجموعة التجريبية تلقائيًا');
+  await admin.waitForFunction(() => /24/.test(document.querySelector('#setInfo').textContent), null, { timeout: 10000 }).catch(() => {});
   ok(/24/.test(await admin.textContent('#setInfo')), 'عدد الجمل الجاهزة ظاهر: ' + await admin.textContent('#setInfo'));
   await admin.selectOption('#durSelect', '2');
   await admin.click('#createRoomBtn');
